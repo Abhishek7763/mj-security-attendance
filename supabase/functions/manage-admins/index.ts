@@ -10,6 +10,9 @@ Deno.serve(async req=>{
  const {data:{user},error:authError}=await db.auth.getUser(token);if(authError||!user)return reply({error:"Unauthorized"},401);
  const {data:owner,error:pe}=await db.from("profiles").select("role,active").eq("id",user.id).single();if(pe||!owner?.active||owner.role!=="super_admin")return reply({error:"Forbidden"},403);
  const b=await req.json();
+ if(b.action==="backup"){const {data,error}=await db.rpc("backup_business");if(error)throw error;return reply(data)}
+ if(b.action==="wipe"){if(b.confirmation!=="DELETE ALL DATA"||typeof b.digest!=="string"||typeof b.password!=="string"||!user.email)return reply({error:"Confirmation required"},400);const verifier=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});const {data:verified,error:ve}=await verifier.auth.signInWithPassword({email:user.email,password:b.password});if(ve||verified.user?.id!==user.id)return reply({error:"Password verification failed"},403);const {error}=await db.rpc("reset_business",{p_owner:user.id,p_digest:b.digest});if(error)return reply({error:"Reset refused. Download a fresh backup and retry."},409);return reply({ok:true})}
+
  if(b.action==="list"){const {data,error}=await db.from("profiles").select("id,display_name,username,active,location_memberships(location_id,active,can_attendance,can_guards,can_corrections)").eq("role","location_admin");if(error)throw error;return reply({admins:data});}
  if(b.action==="status"){if(typeof b.active!=="boolean")return reply({error:"Invalid status"},400);const {data,error}=await db.from("profiles").update({active:b.active}).eq("id",b.id).eq("role","location_admin").select("id").single();if(error||!data)return reply({error:"Admin not found"},404);return reply({ok:true});}
  const permissions=b.permissions||{};const flags={p_att:permissions.attendance!==false,p_guards:permissions.guards!==false,p_corr:permissions.corrections!==false};
