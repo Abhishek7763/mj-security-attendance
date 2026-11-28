@@ -24,7 +24,7 @@ function localToday(){const d=new Date();return d.getFullYear()+'-'+String(d.get
 function updateTabs(){const [y,m]=$('month').value.split('-').map(Number);if(!y||!m)return;$('tabs').replaceChildren(...[-2,-1,0,1].map(n=>{const d=new Date(y,m-1+n,1),v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),b=el('button',d.toLocaleDateString('en',{month:'short',year:'numeric'}),n===0?'active-tab':'');b.disabled=busy;b.onclick=()=>{$('month').value=v;selected=null;picks.clear();$('selection').textContent='Select an attendance cell';load()};return b}))}
 function jumpToday(){const t=localToday();if($('month').value!==t.slice(0,7)){$('month').value=t.slice(0,7);return load().then(scrollToday)}scrollToday()}
 function scrollToday(){const g=$('grid'),c=g.querySelector('th[data-date="'+localToday()+'"]');if(c)g.scrollTo({left:g.scrollLeft+c.getBoundingClientRect().left-g.getBoundingClientRect().left-170,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
-$('today').onclick=jumpToday;
+$('today').onclick=()=>{if($('weekView')?.value!=='0'&&$('weekView'))$('weekView').value=String(Math.ceil(Number(localToday().slice(-2))/7));render();jumpToday()};
 try{const z=Number(localStorage.getItem('mj-zoom'));if(z>=40&&z<=150){$('zoom').value=z;$('pct').textContent=z+'%'}}catch{}
 $('admin').onclick=()=>{$('login').hidden=false;$('app').hidden=true;$('loginError').textContent='';$('email').focus()};$('cancelLogin').onclick=()=>{$('login').hidden=true;$('app').hidden=false;$('password').value=''};$('togglePassword').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('togglePassword').textContent=p.type==='password'?'Show':'Hide'};
 setInterval(safeRefresh,30000);
@@ -99,7 +99,7 @@ function refreshMissing(){
  if(panel.hidden)return;
  const today=localToday();let missing=0,partial=0;
  for(const g of guards)for(let d=1;d<=days();d++){const day=date(d);if(day>=today||day<g.joined_on||(g.left_on&&day>g.left_on))continue;const a=rec(g,d);if(!a.day_status&&!a.night_status)missing++;else if(!a.day_status||!a.night_status)partial++}
- panel.textContent=missing+' unmarked guard-days · '+partial+' partially marked · Past dates only';
+ const todayIndex=Number(today.slice(-2));const current=today.slice(0,7)===$('month').value;const active=current?guards.filter(g=>g.joined_on<=today&&(!g.left_on||g.left_on>=today)):[];const day=active.filter(g=>rec(g,todayIndex).day_status==='P').length,night=active.filter(g=>rec(g,todayIndex).night_status==='P').length;const pending=active.filter(g=>{const a=rec(g,todayIndex);return !a.day_status&&!a.night_status}).length;panel.textContent=(current?'Today: '+day+' Day · '+night+' Night · '+pending+' unmarked | ':'')+missing+' unmarked guard-days · '+partial+' partially marked · Past dates only';
 }
 let feedbackTimer;
 function savedFeedback(){const n=$('saveFeedback');if(!n)return;n.hidden=false;n.textContent='✓ Attendance saved';clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{n.hidden=true},2500)}
@@ -107,9 +107,9 @@ function safeRefresh(){if(!busy&&!demoMode&&!picks.size&&!document.hidden&&$('lo
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)safeRefresh()});
 window.addEventListener('online',safeRefresh);
 
-function registerDays(ds){const w=Number($('weekView')?.value||0);return Array.from({length:ds},(_,i)=>i+1).filter(d=>!w||Math.ceil(d/7)===w)}
+function registerDays(ds){const control=$('weekView');let w=Number(control?.value||0);if(w&&((w-1)*7>=ds)){w=0;if(control)control.value='0';}return Array.from({length:ds},(_,i)=>i+1).filter(d=>!w||Math.ceil(d/7)===w)}
 function matchesRegister(g){if(!g.name.toLowerCase().includes($('search').value.toLowerCase()))return false;const f=$('attendanceFilter')?.value||'all';if(f==='all')return true;return registerDays(days()).some(d=>{const day=date(d),a=rec(g,d);if(day<g.joined_on||(g.left_on&&day>g.left_on))return false;return f==='ot'?a.day_status==='P'&&a.night_status==='P':f==='present'?a.day_status==='P'||a.night_status==='P':f==='absent'?a.day_status==='A'||a.night_status==='A':day<localToday()&&!a.day_status&&!a.night_status})}
 $('weekView')?.addEventListener('change',()=>{render();$('grid').scrollLeft=0});
 $('attendanceFilter')?.addEventListener('change',render);
-$('today').addEventListener('click',()=>{if($('weekView')?.value!=='0'){$('weekView').value=String(Math.ceil(Number(localToday().slice(-2))/7));render();}});
-$('shareWhatsApp')?.addEventListener('click',()=>{if(!personal)return;const {g,month,n,o,t,demo}=personal;const message=(demo?'SAMPLE DATA\n':'')+'MJ Security Services\\n'+g.name+' · '+month+'\\nDuty: '+n+' | OT: '+o+' | Total: '+t;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')});
+
+$('shareWhatsApp')?.addEventListener('click',()=>{if(!personal)return;const {g,month,n,o,t,demo}=personal;const message=(demo?'SAMPLE DATA\n':'')+'MJ Security Services\n'+g.name+' · '+month+'\nDuty: '+n+' | OT: '+o+' | Total: '+t;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')});
