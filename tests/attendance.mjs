@@ -16,3 +16,9 @@ for(const [day,night,ot,expected,marks] of [['P',null,'night',[1,0,1],['P',null]
  assert.deepEqual(['day','night'].map(s=>ctx.shiftMark(ctx.row,s)),marks);
 }
 console.log('Syntax and six attendance cases passed');
+
+const {shiftCoverage} = await import('../manpower.mjs');
+for (const [present,blank,target,short,pending] of [[0,6,null,null,0],[0,6,0,0,0],[1,4,3,0,2],[1,1,4,2,1],[2,0,3,1,0],[4,0,2,0,0]]) {
+  assert.deepEqual(shiftCoverage(present,blank,target),{short,pending});
+}
+console.log('Six configured-target and pending-mark cases passed');

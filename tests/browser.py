@@ -82,6 +82,21 @@ def run(page):
     p("#redo").click()
     expect(p("#stats b").nth(1)).to_have_text("3")
 
+    p("#missingNotice details summary").click()
+    p("#missingNotice details button").first.click()
+    expect(p("#dailyDate")).to_have_value("2025-04-01")
+    p("#dailyClose").click()
+    p("#grid .guard-link").first.click()
+    p("#report .calendar-day").first.click()
+    page.on("dialog",lambda dialog: dialog.accept("Check the night shift") if dialog.type == "prompt" else dialog.accept())
+    p("#mistake").click()
+    p("#closeReport").click()
+    page.get_by_role("button",name="Correction inbox").click()
+    expect(p("#reportCenterBody")).to_contain_text("Check the night shift")
+    page.get_by_role("button",name="Resolve",exact=True).click()
+    expect(p("#reportCenterBody")).to_contain_text("No pending corrections")
+    p("#closeReportCenter").click()
+
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(ROOT)))
     Thread(target=httpd.serve_forever,daemon=True).start()

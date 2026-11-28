@@ -5,6 +5,7 @@ const guardList = site => Array.from({length: window.fixtureSize || 3}, (_, i) =
   joined_on: '2020-01-01', left_on: null, location_id: site
 }));
 const rows = new Map();
+const corrections = [];
 const key = row => row.guard_id + '|' + row.duty_date;
 const result = data => ({data, error: null});
 let user = null;
@@ -16,14 +17,17 @@ function table(name) {
   const q = {
     select() { return q; }, order() { return q; },
     eq(k, v) { filters[k] = v; return q; }, gte() { return q; }, lte() { return q; },
+    lt() {return q;}, insert(row) { corrections.push({...row,id:'request',status:'pending',guards:{name:'A Training 1'}});return result(null);},
+    update(changes) {q.changes=changes;return q;},single() {return q;},
     range() { return q; }, maybeSingle() { return q; },
     upsert(batch) { for (const r of batch) rows.set(key(r), r); window.fixture.writes++; return result(null); },
     then(resolve) {
       window.fixture.reads++;
       const site = filters.location_id;
+      if (q.changes && name === 'correction_requests') Object.assign(corrections.find(x=>x.id===filters.id),q.changes);
       const data = {locations: window.fixture.allowed, profiles: {active:true,role:'location_admin'},
         guards: guardList(site), attendance: [...rows.values()].filter(r => r.location_id === site),
-        month_locks: null, correction_requests: [], audit_logs: []};
+        month_locks: null, correction_requests: corrections.filter(x => !filters.status || x.status === filters.status), audit_logs: []};
       resolve(result(data[name]));
     }
   };
