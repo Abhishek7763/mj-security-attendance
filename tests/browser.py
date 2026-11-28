@@ -69,6 +69,9 @@ def run(page):
     page.wait_for_timeout(650)
     assert page.evaluate("fixture.reads") == before
     expect(p("#dailySave")).to_be_enabled()
+    page.evaluate("document.querySelector('#applyUpdate').click()")
+    expect(p("#updateMessage")).to_contain_text("Finish your current edit")
+    expect(p("#dailyDialog")).to_be_visible()
     p("#dailyClose").click()
     p("#more summary").click()
     p("#bulkAttendance").click()
@@ -96,6 +99,22 @@ def run(page):
     page.get_by_role("button",name="Resolve",exact=True).click()
     expect(p("#reportCenterBody")).to_contain_text("No pending corrections")
     p("#closeReportCenter").click()
+    p("#logout").click()
+    expect(p("#status")).to_contain_text("Attendance updated")
+    p("#admin").click()
+    p("#password").fill("synthetic-only")
+    p("#signIn").click()
+    expect(p("#siteName")).to_contain_text("Site A")
+    p("#logout").click()
+    expect(p("#status")).to_contain_text("Attendance updated")
+    page.evaluate("fixture.allowed = [fixture.allowed[1]]")
+    p("#admin").click()
+    p("#password").fill("synthetic-only")
+    p("#signIn").click()
+    expect(p("#siteName")).to_contain_text("Site B")
+    page.emulate_media(reduced_motion="reduce")
+    assert page.locator(".register-skeleton i").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
+    assert page.locator(".loading-ring").evaluate("e=>getComputedStyle(e,'::before').animationName") == "none"
 
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(ROOT)))
@@ -107,6 +126,7 @@ def main():
             errors = []
             page.on("pageerror",lambda error: errors.append(str(error)))
             page.route("https://esm.sh/@supabase/supabase-js@*",lambda route:route.fulfill(path=ROOT/'tests/browser-client.js',content_type="application/javascript",headers={"access-control-allow-origin":"*"}))
+            page.route("**/version.json",lambda r:r.fulfill(json={"version":"fixture-update"}))
             page.goto(f"http://127.0.0.1:{httpd.server_port}/")
             run(page)
             assert not errors, errors

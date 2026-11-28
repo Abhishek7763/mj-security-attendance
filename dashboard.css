@@ -138,3 +138,9 @@ body.printing-register{margin:0!important;padding:0!important;width:auto!importa
   body.printing-personal #report { display:block!important; position:static!important; inset:auto; margin:0; padding:0; width:100%; max-width:none; max-height:none; overflow:visible; border:0; }
   body.printing-personal #report::backdrop { background:none; }
 }
+#updateNotice { padding:8px 12px; background:#e4eff9; color:#163a59; text-align:center; }
+#missingNotice details button { margin:3px; }
+.register-skeleton { width:min(220px,70vw); display:grid; gap:4px; }
+.register-skeleton i { height:5px; border-radius:3px; background:linear-gradient(90deg,#dbe6ec,#f0f6fa,#dbe6ec); background-size:200% 100%; animation:register-loading 1.4s ease-in-out infinite; }
+@keyframes register-loading { to { background-position:-200% 0; } }
+@media(prefers-reduced-motion:reduce) { .register-skeleton i { animation:none; } }
