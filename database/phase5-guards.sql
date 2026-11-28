@@ -1,0 +1,22 @@
+create sequence public.employee_number_seq;
+alter table public.guards add column employee_code text;
+update public.guards set employee_code='MJ-'||lpad(nextval('public.employee_number_seq')::text,8,'0');
+alter table public.guards alter column employee_code set default ('MJ-'||lpad(nextval('public.employee_number_seq')::text,8,'0')), alter column employee_code set not null;
+grant usage on sequence public.employee_number_seq to authenticated;
+alter table public.guards add constraint employee_code_format check(employee_code ~ '^MJ-[0-9]{8,}$');
+create unique index guard_employee_site_start on public.guards(employee_code,location_id,joined_on);
+create unique index guard_employee_current on public.guards(employee_code) where left_on is null;
+create function public.transfer_guard(p_guard uuid,p_destination uuid,p_date date) returns uuid language plpgsql security invoker set search_path='' as $$ declare g public.guards%rowtype; result uuid; begin
+if not exists(select 1 from public.profiles where id=auth.uid() and active and role in ('owner','super_admin')) then raise exception 'Owner required'; end if;
+select * into strict g from public.guards where id=p_guard for update;
+if g.left_on is not null or p_date<=g.joined_on or p_destination=g.location_id or p_date<current_date then raise exception 'Invalid transfer'; end if;
+if not exists(select 1 from public.locations l join public.companies c on c.id=l.company_id where l.id=p_destination and l.active and c.active) then raise exception 'Inactive destination'; end if;
+if exists(select 1 from public.attendance where guard_id=g.id and duty_date>=p_date) then raise exception 'Attendance exists on or after transfer date'; end if;
+update public.guards set left_on=p_date-1 where id=g.id;
+insert into public.guards(name,rank,joined_on,location_id,employee_code) values(g.name,g.rank,p_date,p_destination,g.employee_code) returning id into result;
+return result; end $$;
+revoke execute on function public.transfer_guard(uuid,uuid,date) from public,anon;
+grant execute on function public.transfer_guard(uuid,uuid,date) to authenticated;
+create function public.validate_guard_attendance_dates() returns trigger language plpgsql security invoker set search_path='' as $$ declare g public.guards%rowtype; begin select * into strict g from public.guards where id=new.guard_id for share; if new.duty_date<g.joined_on or (g.left_on is not null and new.duty_date>g.left_on) then raise exception 'Outside guard assignment dates'; end if; return new; end $$;
+revoke execute on function public.validate_guard_attendance_dates() from public;
+create trigger validate_guard_attendance_dates before insert or update on public.attendance for each row execute function public.validate_guard_attendance_dates();
