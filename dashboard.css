@@ -63,3 +63,7 @@ html[data-theme=dark] #signIn{background:#2456a0;color:white}
 html[data-theme=dark] #loginError:not(:empty){background:#49262e;color:#ffb4b4}
 html[data-theme=dark] #loadingPanel{background:#151a22f5;color:var(--mj-text)}
 html[data-theme=dark] .loading-ring:before{border-color:#354152;border-top-color:#4ade80}
+
+/* Keep month navigation immediately above mobile bottom navigation. */
+@media screen and (max-width:600px){body:not(.owner-view) #app{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}body:not(.owner-view) #app>.month-nav{position:fixed;left:0;right:0;bottom:calc(54px + env(safe-area-inset-bottom,0px));height:44px;z-index:16;border-top:1px solid #dce3ea;box-sizing:border-box}body:not(.owner-view) #app>.mobile-nav{height:calc(54px + env(safe-area-inset-bottom,0px));box-sizing:border-box}body:not(.owner-view) #app>.month-nav #tabs{border:0;padding:2px 4px;scrollbar-width:none}body:not(.owner-view) #app>.month-nav #tabs button{min-height:36px;padding:6px 9px}body:not(.owner-view) #app>.month-nav>button{min-height:40px}body:not(.owner-view) #app>.sheet{max-height:calc(100dvh - 265px)}html[data-theme=dark] body:not(.owner-view) #app>.month-nav{border-color:#3b4655}}
+@media print{.month-nav{display:none!important}}
