@@ -35,7 +35,17 @@ function table(name) {
 }
 export function createClient() {
   return {from: table,
-    auth: {getUser: async () => result({user}), signOut: async () => {user = null;},
+    rpc: async (name,{p_location,p_changes}) => {
+      if (name !== 'save_attendance_changes') throw Error('Unexpected RPC');
+      for (const row of p_changes) {
+        const old=rows.get(key(row)) || {};
+        if (['day_status','night_status'].some(k => (old[k] ?? null) !== row.expected[k])) return {error:{code:'40001'}};
+      }
+      for (const row of p_changes) rows.set(key(row),{...row,location_id:p_location});
+      window.fixture.writes++;
+      return result(null);
+    },
+    auth: {onAuthStateChange(){},getUser: async () => result({user}), signOut: async () => {user = null;},
       signInWithPassword: async () => { user = {id:'training-account'}; return result({user}); }},
     functions: {invoke: async (_, {body}) => {
       window.fixture.reads++;
@@ -49,6 +59,6 @@ export function createClient() {
       const channel = {name, filters: [], on(_,filter,cb){channel.filters.push(filter);channel.notify=cb;return channel;},subscribe(){return channel;}};
       window.fixture.channels.push(channel); return channel;
     },
-    removeChannel(channel){window.fixture.channels = window.fixture.channels.filter(c => c !== channel);}
+    async removeChannel(channel){window.fixture.channels = window.fixture.channels.filter(c => c !== channel);}
   };
 }

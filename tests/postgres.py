@@ -1,0 +1,106 @@
+"""Synthetic integration test on a disposable loopback PostgreSQL cluster (see workflow)."""
+import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from pathlib import Path
+from threading import Barrier
+from uuid import uuid4
+import psycopg
+from psycopg import sql
+from psycopg.types.json import Jsonb
+
+ROOT = Path(__file__).resolve().parents[1]
+PORT = int(os.getenv("MJ_TEST_PGPORT", "55471"))
+USER = os.getenv("MJ_TEST_PGUSER","training")
+
+def connect(db):
+    return psycopg.connect(host="127.0.0.1",port=PORT,user=USER,dbname=db,autocommit=True)
+
+def change(guard,day,mark,old=None):
+    return dict(guard_id=str(guard),duty_date=day,expected=dict(day_status=old,night_status=None,ot_shift="night"),
+                day_status=mark,night_status=None,ot_shift="night")
+
+def save(conn,site,*changes):
+    conn.execute("select save_attendance_changes(%s,%s)",(site,Jsonb(list(changes))))
+
+def rejected(code,operation):
+    try: operation()
+    except psycopg.Error as error:
+        assert error.sqlstate == code,(error.sqlstate,str(error))
+    else: raise AssertionError("Expected rejection "+code)
+
+def as_admin(db,user):
+    c = connect(db)
+    c.execute("set role authenticated")
+    c.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(user),))
+    c.execute("set statement_timeout='5s'")
+    return c
+
+def exercise(db):
+    with connect(db) as root:
+        root.execute((ROOT/'tests/postgres-base.sql').read_text())
+        for name in ['phase1-multilocation','phase1-audit-location','phase5-guards','phase6-viewer','phase7-reports','phase8-integrity','admin-permissions','overtime-direction']:
+            root.execute((ROOT/'database'/f'{name}.sql').read_text())
+        root.execute("create trigger month_guard before insert or update on attendance for each row execute function enforce_month_lock()")
+        root.execute("create trigger attendance_audit after insert or update on attendance for each row execute function private.log_attendance()")
+        for path in sorted((ROOT/'supabase/migrations').glob('*.sql')): root.execute(path.read_text())
+        a,b,ua,ub,co,ga,gb = (uuid4() for _ in range(7))
+        root.execute("insert into companies(id,name) values(%s,'Training')",(co,))
+        for site,user,guard in [(a,ua,ga),(b,ub,gb)]:
+            root.execute("insert into locations(id,company_id,name) values(%s,%s,%s)",(site,co,'Site '+str(site)))
+            root.execute("insert into auth.users values(%s)",(user,))
+            root.execute("insert into profiles(id,role) values(%s,'location_admin')",(user,))
+            root.execute("insert into location_memberships(user_id,location_id) values(%s,%s)",(user,site))
+            root.execute("insert into guards(id,name,joined_on,location_id) values(%s,'Test guard','2025-01-01',%s)",(guard,site))
+        with as_admin(db,ua) as one, as_admin(db,ub) as two:
+            assert one.execute("select id from guards").fetchall()==[(ga,)]
+            assert two.execute("select id from guards").fetchall()==[(gb,)]
+            rejected('42501',lambda:save(two,a,change(ga,'2025-02-01','P')))
+            rejected('P0001',lambda:save(one,a,change(gb,'2025-02-01','P')))
+            rejected('P0001',lambda:save(one,a,change(ga,'2024-12-01','P')))
+            root.execute("update location_memberships set can_attendance=false where user_id=%s",(ua,))
+            rejected('42501',lambda:save(one,a,change(ga,'2025-02-01','P')))
+            root.execute("update location_memberships set can_attendance=true where user_id=%s",(ua,))
+            root.execute("insert into month_locks values('2025-03-01',true,%s)",(a,))
+            rejected('P0001',lambda:save(one,a,change(ga,'2025-03-01','P')))
+            root.execute("insert into location_memberships(user_id,location_id) values(%s,%s)",(ub,a))
+            for day,old in [('2025-02-02',None),('2025-02-03','A')]:
+                if old: save(one,a,change(ga,day,old))
+                barrier = Barrier(2)
+                def worker(connection,new):
+                    barrier.wait(timeout=5)
+                    try:
+                        save(connection,a,change(ga,day,new,old))
+                        return "ok"
+                    except psycopg.Error as e: return e.sqlstate
+                with ThreadPoolExecutor(2) as pool:
+                    futures=[pool.submit(worker,one,'P'),pool.submit(worker,two,'A' if old is None else None)]
+                    assert sorted(f.result() for f in futures)==['40001','ok']
+            save(one,a,change(ga,'2025-02-05','P'))
+            rejected('40001',lambda:save(two,a,change(ga,'2025-02-04','A'),change(ga,'2025-02-05','A')))
+            assert root.execute("select count(*) from attendance where duty_date='2025-02-04'").fetchone()==(0,)
+            save(one,a,change(ga,'2025-02-05',None,'P'))
+            assert one.execute("select day_status from attendance where duty_date='2025-02-05'").fetchone()==(None,)
+            assert root.execute("select count(*) from audit_logs").fetchone()[0] >= 5
+        with connect(db) as anon:
+            anon.execute("set role anon")
+            rejected('42501',lambda:anon.execute("select 1 from attendance"))
+            rejected('42501',lambda:save(anon,a,change(ga,'2025-02-01','P')))
+        root.execute("insert into viewer_links(location_id,token_hash) values(%s,'fixture')",(a,))
+        for _ in range(5):
+            assert not root.execute("select viewer_pin_attempt('fixture',false)").fetchone()[0]
+        assert not root.execute("select viewer_pin_attempt('fixture',true)").fetchone()[0]
+        print('PostgreSQL passed: separate-site access, permissions, assignment dates, month lock, two concurrent insert/update races, bulk rollback, undo, audit, anon denial and PIN lockout.')
+
+def main():
+    database = 'mj_fixture_' + uuid4().hex
+    with connect('postgres') as control:
+        for role in ['authenticated','anon','service_role']:
+            if not control.execute("select 1 from pg_roles where rolname=%s",(role,)).fetchone():
+                control.execute(sql.SQL('create role {}').format(sql.Identifier(role)))
+        control.execute(sql.SQL('create database {}').format(sql.Identifier(database)))
+        try: exercise(database)
+        finally: control.execute(sql.SQL('drop database {}').format(sql.Identifier(database)))
+
+if __name__ == '__main__':
+    main()
