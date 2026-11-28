@@ -1,0 +1,18 @@
+# MJ Security Attendance — development handover (v20)
+## Context
+Frontend: index.html, dashboard.css, app.js, owner.js, guards.js, reports.js. Hosting: https://mj-security-attendance.vercel.app/ and https://abhishek7763.github.io/mj-security-attendance/. Both use the same Supabase backend. Repository is public: never commit credentials or private attendance exports.
+Preserve Excel-style register, original rotating logo, English UI, existing data and roles. Day/Night each 12h; one P = one duty, both P = one duty + one OT; ot_shift identifies OT direction. Blank is unmarked, not absent.
+## Implemented in source
+Monthly and weekly register, duty summary, sticky names, search and attendance filters, personal calendar and remembered guard, WhatsApp share, browser A4 landscape print with page totals, loading ring and microanimations, save feedback, past missing/partial count, current-day admin Day/Night/unmarked overview, 30-second polling and reconnect/visibility refresh. v20 fixes short-month weekly selection and WhatsApp line breaks. GitHub Actions attendance regression workflow exists.
+## Verification limits
+Syntax and attendance calculation checks previously passed; v20 five date-range checks passed. Live browser, print rendering, GitHub Actions successful run, both hosting deployments, full history audit and cross-site authorization tests not verified. No stable tag. No database writes in v20.
+## Remaining work in order
+1. Verify both hosts serve v20; mobile 320–430px, desktop, dark mode, weekly/summary/Today, filters, login, bulk/undo and WhatsApp. Fix regressions first. Check public refresh race and stale data on month change.
+2. Direct A4 landscape PDF and personal A4 portrait PDF: use pinned audited PDF library, embedded font/logo, repeat headers, page totals, no clipping; browser print fallback. Test 28/29/30/31 days, long names and multiple pages.
+3. Admin dashboard: add configured day_target/night_target comparison for selected location, only show shortage if target set; distinguish pending marks from actual shortage. Add actionable missing-date list and correction inbox link. Personal dashboard: improve remembered-name shortcut, no forced redirect on shared devices.
+4. Remember last location per authenticated account, validate against current authorized locations before reuse; no privilege bypass. Add skeleton and statistics animations with reduced motion. App update notice using version manifest, never reload during edits.
+5. Realtime: verify Supabase publication and RLS in staging; subscribe authenticated users only to authorized site, debounce, unsubscribe on logout/site switch, keep polling fallback. Public viewers use scoped endpoint polling, never grant anon table access. Add atomic optimistic concurrency protection and test conflicting writes.
+6. Backup: choose private encrypted external destination, restricted credentials and retention; full backup includes Auth and viewer links as appropriate, unlike existing business snapshot. Schedule daily, alert failures, restore to separate staging project, verify counts and relationships. Never store data in public GitHub or public artifacts. Do not reset production.
+7. Security/performance: inspect full git history/all branches for secrets, rotate any exposed secret, review RLS and Edge authorization, test two admins across locations, verify month lock, rate limits, dependency pinning, query indexes, CI results. Use staging fixtures. Only then tag v1.0.0 stable.
+## Next chat instruction
+Read this file and current source before editing. Continue from first incomplete item, avoid duplicating existing features, push incremental tested changes, report actual results and blockers. Do not assume deployment or browser tests succeeded.
