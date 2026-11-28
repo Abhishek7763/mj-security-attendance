@@ -69,3 +69,21 @@ html[data-theme=dark] .loading-ring:before{border-color:#354152;border-top-color
 @media print{.month-nav{display:none!important}}
 
 @media screen and (max-width:600px){body:not(.owner-view) #app .register-footer{position:fixed;left:0;right:0;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:16;background:#fff;border-top:1px solid #dce3ea}body:not(.owner-view) #app .register-footer .month-nav{position:static;height:36px;display:flex}body:not(.owner-view) #app .register-footer #tabs{padding:0 3px;border:0}body:not(.owner-view) #app .register-footer #tabs button{padding:5px 8px;min-height:30px}body:not(.owner-view) #app .register-footer .bottom{padding:4px 8px}body:not(.owner-view) #app .register-footer #stats{padding:4px 8px;font-size:11px}body:not(.owner-view) #app .register-footer footer{padding:2px 8px;font-size:10px}body:not(.owner-view) #app{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}body:not(.owner-view) #app>.sheet{max-height:calc(100dvh - 310px)}html[data-theme=dark] body:not(.owner-view) #app .register-footer{background:#151a22;border-color:#3b4655}}
+
+.print-register{display:none}
+@page{size:A4 landscape;margin:9mm}
+@media print{
+html:has(body.printing-register),body.printing-register{background:#fff!important;color:#172b43!important;width:auto!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;color-scheme:light}
+body.printing-register>*:not(#printRegister){display:none!important}
+body.printing-register #printRegister{display:block!important;font-family:Arial,sans-serif;color:#172b43;font-size:9pt}
+#printRegister .print-page{break-after:page;page-break-after:always;box-sizing:border-box;width:100%;padding:0;margin:0}
+#printRegister .print-page:last-child{break-after:auto;page-break-after:auto}
+#printRegister .print-heading{display:flex;align-items:center;gap:4mm;border-bottom:1.5pt solid #24476b;padding-bottom:2mm}
+#printRegister .print-heading img{width:16mm;height:16mm;object-fit:contain}
+#printRegister h1{font-size:17pt;margin:0;color:#183b5c}#printRegister h2{font-size:11pt;margin:1mm 0}#printRegister p{margin:1.5mm 0}
+#printRegister .print-summary{padding:2mm;background:#edf3f8!important;border:1px solid #bdcbd8;font-weight:bold;white-space:normal}
+#printRegister table{border-collapse:collapse;table-layout:fixed;width:100%!important;min-width:0!important;max-width:100%!important;zoom:1!important;font-size:6.2pt;margin:2mm 0}
+#printRegister th,#printRegister td{position:static!important;inset:auto!important;min-width:0!important;width:auto!important;height:auto!important;white-space:normal!important;overflow-wrap:anywhere;padding:1.1mm .15mm!important;text-align:center;border:.45pt solid #b5c1ce!important;background:#fff!important;color:#172b43!important;line-height:1.1}
+#printRegister th{background:#e4edf5!important;font-weight:bold}#printRegister .print-name{text-align:left;padding-left:1mm!important;font-size:7pt}#printRegister .print-mark.p{background:#e1f2e5!important;color:#14532d!important}#printRegister .print-mark.o{background:#fff0ce!important;color:#854d0e!important}#printRegister .print-mark.a{background:#fce4e4!important;color:#991b1b!important}#printRegister .print-total{font-weight:bold;background:#edf3f8!important}
+#printRegister tr{break-inside:avoid}#printRegister thead{display:table-header-group}#printRegister .print-legend{font-size:7pt}#printRegister .print-signatures{display:flex;justify-content:space-between;gap:4mm;margin-top:6mm;font-size:8pt}#printRegister .print-meta{font-size:7pt;color:#526477;text-align:right}#printRegister *{print-color-adjust:exact;-webkit-print-color-adjust:exact;box-shadow:none!important}
+}
