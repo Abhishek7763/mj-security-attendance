@@ -30,3 +30,36 @@ body{font-family:Inter,Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;font
 .company-inline{display:flex;align-items:center;gap:4px;min-width:0}.company-inline:has(#viewerTitle:empty):has(#publicCompany[hidden]){display:none}.company-inline #viewerTitle{margin:0;font-size:12px;font-weight:700;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.company-inline:has(#publicCompany:not([hidden])) #viewerTitle{display:none}.company-inline #publicCompany{margin:0;min-height:34px;max-width:130px;font-size:12px}.loading-ring:before{border-width:3px;animation:mj-spin .85s linear infinite}.loading-ring .loading-logo{width:48px;height:48px;object-fit:contain}
 @media(max-width:600px){body:not(.owner-view) header{padding:6px 8px;gap:7px}body:not(.owner-view) header .logo{padding:0;flex:none}body:not(.owner-view) header .header-logo{width:36px;height:36px;object-fit:contain}body:not(.owner-view) header .brand strong{font-size:13px}body:not(.owner-view) header .brand small{font-size:10px;margin-top:1px}body:not(.owner-view) #admin{font-size:11px;padding:7px}body:not(.owner-view) #app>.toolbar{display:flex;flex-wrap:nowrap;gap:4px;padding:5px 6px}body:not(.owner-view) #app>.toolbar #month{width:112px;flex:none;min-width:0;font-size:11px}body:not(.owner-view) #app>.toolbar #search{flex:1;width:0;min-width:45px;font-size:11px}body:not(.owner-view) #app>.toolbar #myAttendance{display:none}body:not(.owner-view) #app>.toolbar #today{padding:5px;font-size:11px}body:not(.owner-view) #app>.toolbar .more{margin:0;flex:none}body:not(.owner-view) #app>.toolbar .more summary{font-size:0;padding:6px 9px}body:not(.owner-view) #app>.toolbar .more summary:before{content:'⋯';font-size:20px;line-height:1}body:not(.owner-view) #app>.toolbar .more summary span{display:none}.company-inline #viewerTitle{max-width:55px;font-size:11px}.company-inline #publicCompany{max-width:65px;width:65px;min-height:34px}body:not(.owner-view) #app>.sheet{height:auto;min-height:0;max-height:calc(100dvh - 220px);overflow:auto}body:not(.owner-view) #app .frozen-total{position:static}body:not(.owner-view) #app .bottom{padding:5px 8px}body:not(.owner-view) #app #stats{padding:6px 8px;gap:12px}body:not(.owner-view) #app footer{padding:4px 8px}body:not(.owner-view) #app .mobile-nav{padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.loading-ring:before{animation:none!important}}
+
+/* Compact public register and consistent dark palette */
+.company-inline #viewerTitle{display:none!important}.company-inline:has(#publicCompany[hidden]){display:none!important}
+.more summary{justify-content:center;font-size:22px;line-height:1;min-width:36px}
+@media(max-width:600px){#app>.toolbar:not(#entry){display:flex;flex-wrap:nowrap;align-items:center;gap:5px;padding:6px 8px}#app>.toolbar:not(#entry) #month{flex:0 0 116px;width:116px}#app>.toolbar:not(#entry) #search{flex:1;min-width:48px;width:0}#app>.toolbar:not(#entry) #myAttendance{display:none}#app>.toolbar:not(#entry) .more{margin:0;flex:none}#app>.toolbar:not(#entry) .more summary{font-size:22px;min-width:36px;padding:5px}#app>.toolbar:not(#entry) .more summary:before{content:none}#app>.toolbar:not(#entry) #today{flex:none}#app>.toolbar:not(#entry) .company-inline #publicCompany{width:64px;max-width:64px}#app>.toolbar:not(#entry) #lockState:not([hidden]){max-width:55px;overflow:hidden;text-overflow:ellipsis}body:not(.owner-view) #app>.sheet{height:auto;min-height:0;max-height:calc(100dvh - 220px)}}
+html[data-theme=dark]{--mj-bg:#151a22;--mj-panel:#222a35;--mj-line:#3b4655;--mj-text:#e7edf5;--mj-muted:#a9b6c7}
+html[data-theme=dark] :is(body,header,#app,.toolbar,.sheet,.menu,.menu button,dialog,.more summary,.mobile-nav,.bottom,footer,#adminHome,#ownerConsole){background:var(--mj-bg);color:var(--mj-text);border-color:var(--mj-line)}
+html[data-theme=dark] :is(button,input,select,.display-setting,.owner-item,.owner-stats>*,#ownerConsole details,#dailyRows .daily-row,#emptyState){background:var(--mj-panel);color:var(--mj-text);border-color:var(--mj-line)}
+html[data-theme=dark] :is(.brand small,#status,#stats div,#emptyState p,#report .profile-legend,#loadingPanel small,#login>p,.daily-hint){color:var(--mj-muted)}
+html[data-theme=dark] :is(#stats b,.guard-link){color:var(--mj-text)}
+html[data-theme=dark] :is(td,th,.name,.serial,.frozen-total,.calendar-day){border-color:var(--mj-line)}
+html[data-theme=dark] :is(.slot.p,.legend .p,.calendar-day.p){background:#173e2d!important;color:#a7f3c2!important}
+html[data-theme=dark] :is(.slot.o,.legend .o,.calendar-day.o){background:#493719!important;color:#fde09a!important}
+html[data-theme=dark] :is(.slot.a,.legend .a,.calendar-day.a){background:#49262e!important;color:#ffb4b4!important}
+html[data-theme=dark] .slot:not(.p):not(.a):not(.o){color:#a9b6c7}
+html[data-theme=dark] :is(.strength,.strength.name,.strength.serial){background:#243b55;color:#b9d8ff}
+html[data-theme=dark] :is(th.today,.today){background:#233f62;color:#bfdbfe}
+html[data-theme=dark] th.sunday{background:#45262e;color:#ffb4b4}
+html[data-theme=dark] #tabs .active-tab{background:#173e2d;color:#a7f3c2}
+html[data-theme=dark] #report .personal-totals div:nth-child(1){background:#173e2d;color:#a7f3c2}
+html[data-theme=dark] #report .personal-totals div:nth-child(2){background:#493719;color:#fde09a}
+html[data-theme=dark] #report .personal-totals div:nth-child(3){background:#243b55;color:#b9d8ff}
+html[data-theme=dark] #report .personal-totals div:nth-child(4){background:var(--mj-panel);color:var(--mj-text)}
+html[data-theme=dark] .daily-choice[aria-pressed=true]{background:#173e2d;color:#a7f3c2;border-color:#4ade80}
+html[data-theme=dark] .daily-choice:nth-child(3)[aria-pressed=true]{background:#493719;color:#fde09a;border-color:#d97706}
+html[data-theme=dark] .daily-choice:nth-child(4)[aria-pressed=true]{background:#49262e;color:#ffb4b4;border-color:#f87171}
+html[data-theme=dark] .daily-choice:nth-child(5)[aria-pressed=true]{background:#354152;color:#e7edf5}
+html[data-theme=dark] :is(button:hover,.menu button:hover,tbody tr:hover .name){background:#303d4e}
+html[data-theme=dark] #admin{color:#a7f3c2;border-color:#42785b}
+html[data-theme=dark] #signIn{background:#2456a0;color:white}
+html[data-theme=dark] #loginError:not(:empty){background:#49262e;color:#ffb4b4}
+html[data-theme=dark] #loadingPanel{background:#151a22f5;color:var(--mj-text)}
+html[data-theme=dark] .loading-ring:before{border-color:#354152;border-top-color:#4ade80}
