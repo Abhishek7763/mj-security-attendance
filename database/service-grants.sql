@@ -1,0 +1,1 @@
+grant select,insert,update,delete on public.profiles,public.location_memberships,public.companies,public.locations,public.guards,public.attendance,public.month_locks,public.audit_logs,public.correction_requests,public.viewer_links to service_role;
