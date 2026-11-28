@@ -14,7 +14,7 @@ PORT = int(os.getenv("MJ_TEST_PGPORT", "55471"))
 USER = os.getenv("MJ_TEST_PGUSER","training")
 
 def connect(db):
-    return psycopg.connect(host="127.0.0.1",port=PORT,user=USER,dbname=db,autocommit=True)
+    return psycopg.connect(host="127.0.0.1",port=PORT,user=USER,dbname=db,client_encoding="UTF8",autocommit=True)
 
 def change(guard,day,mark,old=None):
     return dict(guard_id=str(guard),duty_date=day,expected=dict(day_status=old,night_status=None,ot_shift="night"),

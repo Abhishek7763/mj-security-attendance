@@ -1,0 +1,15 @@
+[Unit]
+Description=MJ attendance encrypted backup
+Wants=network-online.target
+After=network-online.target
+OnFailure=mj-attendance-backup-alert.service
+
+[Service]
+Type=oneshot
+User=mj-backup
+EnvironmentFile=/etc/mj-attendance/backup.env
+ExecStart=/bin/bash /opt/mj-attendance/ops/backup/backup.sh
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict

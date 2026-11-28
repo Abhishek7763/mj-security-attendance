@@ -31,3 +31,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: python -m pip install 'psycopg[binary]==3.3.9'
       - run: python tests/postgres.py
+      - run: sudo apt-get update -qq && sudo apt-get install -y age rclone
+      - run: test -x /usr/lib/postgresql/17/bin/pg_dump || sudo apt-get install -y postgresql-client-17
+      - run: PATH="/usr/lib/postgresql/17/bin:$PATH" python tests/recovery.py

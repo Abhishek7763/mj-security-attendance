@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily MJ attendance backup
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
