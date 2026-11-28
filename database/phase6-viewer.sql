@@ -1,0 +1,7 @@
+create table public.viewer_links(location_id uuid primary key references public.locations(id),token_hash text unique not null,pin_hash text,active boolean not null default true,failures integer not null default 0,blocked_until timestamptz);
+alter table public.viewer_links enable row level security;
+revoke all on public.viewer_links from public,anon,authenticated;
+grant select,insert,update on public.viewer_links to service_role;
+create function public.viewer_pin_attempt(p_hash text,p_ok boolean) returns boolean language plpgsql security invoker set search_path='' as $$ declare v public.viewer_links%rowtype; begin select * into v from public.viewer_links where token_hash=p_hash and active for update; if not found or v.blocked_until>now() then return false; end if; if p_ok then update public.viewer_links set failures=0,blocked_until=null where token_hash=p_hash; return true; end if; update public.viewer_links set failures=case when v.failures>=4 then 0 else v.failures+1 end,blocked_until=case when v.failures>=4 then now()+interval '15 minutes' else null end where token_hash=p_hash; return false; end $$;
+revoke execute on function public.viewer_pin_attempt(text,boolean) from public,anon,authenticated;
+grant execute on function public.viewer_pin_attempt(text,boolean) to service_role;
