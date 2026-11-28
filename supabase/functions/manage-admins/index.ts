@@ -7,8 +7,8 @@ Deno.serve(async req=>{
  try{
  const token=req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];if(!token)return reply({error:"Unauthorized"},401);
  const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:{user},error:authError}=await db.auth.getUser(token);if(authError||!user)return reply({error:"Unauthorized"},401);
- const {data:owner,error:pe}=await db.from("profiles").select("role,active").eq("id",user.id).single();if(pe||!owner?.active||owner.role!=="super_admin")return reply({error:"Forbidden"},403);
+ const verifierClient=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});const {data:{user},error:authError}=await verifierClient.auth.getUser(token);if(authError||!user)return reply({error:"Unauthorized"},401);
+ const {data:owner,error:pe}=await db.from("profiles").select("role,active").eq("id",user.id).single();if(pe){console.error("Owner profile lookup",pe.code);return reply({error:"Owner profile lookup failed"},403)}if(!owner?.active||owner.role!=="super_admin")return reply({error:"Active Super Admin required"},403);
  const b=await req.json();
  if(b.action==="backup"){const {data,error}=await db.rpc("backup_business");if(error)throw error;return reply(data)}
  if(b.action==="wipe"){if(b.confirmation!=="DELETE ALL DATA"||typeof b.digest!=="string"||typeof b.password!=="string"||!user.email)return reply({error:"Confirmation required"},400);const verifier=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});const {data:verified,error:ve}=await verifier.auth.signInWithPassword({email:user.email,password:b.password});if(ve||verified.user?.id!==user.id)return reply({error:"Password verification failed"},403);const {error}=await db.rpc("reset_business",{p_owner:user.id,p_digest:b.digest});if(error)return reply({error:"Reset refused. Download a fresh backup and retry."},409);return reply({ok:true})}
