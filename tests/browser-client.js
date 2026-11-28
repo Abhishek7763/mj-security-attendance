@@ -1,0 +1,54 @@
+// Synthetic Supabase transport for the local browser regression suite.
+const sites = ['A', 'B'].map(id => ({id, name: 'Site ' + id, companies: {name: 'Training'}, day_target: 2, night_target: null}));
+const guardList = site => Array.from({length: window.fixtureSize || 3}, (_, i) => ({
+  id: site + i, name: site + ' Training ' + (i + 1) + (i === 1 ? ' Long Family Name'.repeat(5) : ''),
+  joined_on: '2020-01-01', left_on: null, location_id: site
+}));
+const rows = new Map();
+const corrections = [];
+const key = row => row.guard_id + '|' + row.duty_date;
+const result = data => ({data, error: null});
+let user = null;
+window.fixture = {reads: 0, delay: {}, allowed: sites, channels: [], writes: 0};
+window.confirm = () => true;
+window.open = url => { window.fixture.shared = url; };
+function table(name) {
+  const filters = {};
+  const q = {
+    select() { return q; }, order() { return q; },
+    eq(k, v) { filters[k] = v; return q; }, gte() { return q; }, lte() { return q; },
+    lt() {return q;}, insert(row) { corrections.push({...row,id:'request',status:'pending',guards:{name:'A Training 1'}});return result(null);},
+    update(changes) {q.changes=changes;return q;},single() {return q;},
+    range() { return q; }, maybeSingle() { return q; },
+    upsert(batch) { for (const r of batch) rows.set(key(r), r); window.fixture.writes++; return result(null); },
+    then(resolve) {
+      window.fixture.reads++;
+      const site = filters.location_id;
+      if (q.changes && name === 'correction_requests') Object.assign(corrections.find(x=>x.id===filters.id),q.changes);
+      const data = {locations: window.fixture.allowed, profiles: {active:true,role:'location_admin'},
+        guards: guardList(site), attendance: [...rows.values()].filter(r => r.location_id === site),
+        month_locks: null, correction_requests: corrections.filter(x => !filters.status || x.status === filters.status), audit_logs: []};
+      resolve(result(data[name]));
+    }
+  };
+  return q;
+}
+export function createClient() {
+  return {from: table,
+    auth: {getUser: async () => result({user}), signOut: async () => {user = null;},
+      signInWithPassword: async () => { user = {id:'training-account'}; return result({user}); }},
+    functions: {invoke: async (_, {body}) => {
+      window.fixture.reads++;
+      if (body.action === 'public_list') return result({sites});
+      await new Promise(r => setTimeout(r, window.fixture.delay[body.month] || 0));
+      const guards = guardList(body.site);
+      return result({site: sites.find(s => s.id === body.site), guards,
+        attendance: [{guard_id: guards[0].id, duty_date:body.month + '-01', day_status:'P', night_status:'P', ot_shift:'night'}]});
+    }},
+    channel(name) {
+      const channel = {name, filters: [], on(_,filter,cb){channel.filters.push(filter);channel.notify=cb;return channel;},subscribe(){return channel;}};
+      window.fixture.channels.push(channel); return channel;
+    },
+    removeChannel(channel){window.fixture.channels = window.fixture.channels.filter(c => c !== channel);}
+  };
+}

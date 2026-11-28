@@ -1,0 +1,138 @@
+"""Run with Playwright Chromium. All app backend traffic is replaced by a synthetic fixture."""
+import os
+import re
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+def run(page):
+    p = page.locator
+    expect(p("#status")).to_contain_text("Attendance updated")
+    for width in [320,360,390,430,1280]:
+        page.set_viewport_size({"width": width, "height": 850})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"overflow at {width}"
+        assert p("#grid").bounding_box()["height"] > 50
+        if width < 600:
+            assert page.evaluate("grid.getBoundingClientRect().bottom <= document.querySelector('.register-footer').getBoundingClientRect().top + 1")
+    p("#weekView").select_option("2")
+    assert p("#grid th[data-date]").count() == 7
+    p("#today").click()
+    expect(p("#grid th.today[data-date]")).to_have_count(1)
+    p("#registerView").click()
+    expect(p("#grid")).to_have_class(re.compile('summary-view'))
+    p("#registerView").click()
+    p("#more summary").click()
+    p("#theme").select_option("dark")
+    expect(p("html")).to_have_attribute("data-theme","dark")
+    p("#more summary").click()
+    p("#weekView").select_option("0")
+    p("#attendanceFilter").select_option("ot")
+    expect(p("#grid tbody tr")).to_have_count(1)
+    p("#grid .guard-link").first.click()
+    p("#shareWhatsApp").click()
+    assert "Duty%3A%201" in page.evaluate("fixture.shared")
+    p("#report .calendar-day").first.click()
+    expect(p("#dayDetail")).to_contain_text("Overtime")
+    p("#remember").click()
+    p("#closeReport").click()
+    p("#myAttendance").click()
+    expect(p("#report")).to_be_visible()
+    p("#closeReport").click()
+    p("#attendanceFilter").select_option("all")
+    page.evaluate("fixture.delay['2024-02']=500")
+    p("#month").fill("2024-02")
+    expect(p("#grid tbody tr")).to_have_count(0)
+    p("#month").fill("2025-04")
+    p("#publicCompany").select_option("B")
+    expect(p("#grid tbody tr").first).to_contain_text("B Training")
+    page.wait_for_timeout(550)
+    assert p("#grid th[data-date]").count() == 30
+    expect(p("#grid tbody tr").first).to_contain_text("B Training")
+    p("#admin").click()
+    p("#email").fill("fixture")
+    p("#password").fill("synthetic-only")
+    p("#signIn").click()
+    p("#adminSites button").first.click()
+    expect(p("#status")).to_contain_text("Attendance updated")
+    p("#dailyEntry").click()
+    p("#dailyRows .daily-choice").first.click()
+    before = page.evaluate("fixture.reads")
+    page.evaluate("window.dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); fixture.channels.forEach(c => c.notify())")
+    page.wait_for_timeout(650)
+    assert page.evaluate("fixture.reads") == before
+    expect(p("#dailySave")).to_be_enabled()
+    page.evaluate("document.querySelector('#applyUpdate').click()")
+    expect(p("#updateMessage")).to_contain_text("Finish your current edit")
+    expect(p("#dailyDialog")).to_be_visible()
+    p("#dailyClose").click()
+    p("#more summary").click()
+    p("#bulkAttendance").click()
+    p("#cellBody input[type=date]").nth(1).fill("2025-04-01")
+    page.get_by_role("button",name="Preview and save").click()
+    expect(p("#status")).to_have_text("Bulk attendance saved")
+    if p("#more").get_attribute("open") is not None: p("#more summary").click()
+    expect(p("#stats b").nth(1)).to_have_text("3")
+    p("#undo").click()
+    expect(p("#stats b").nth(1)).to_have_text("0")
+    p("#redo").click()
+    expect(p("#stats b").nth(1)).to_have_text("3")
+
+    p("#missingNotice details summary").click()
+    p("#missingNotice details button").first.click()
+    expect(p("#dailyDate")).to_have_value("2025-04-01")
+    p("#dailyClose").click()
+    p("#grid .guard-link").first.click()
+    p("#report .calendar-day").first.click()
+    page.on("dialog",lambda dialog: dialog.accept("Check the night shift") if dialog.type == "prompt" else dialog.accept())
+    p("#mistake").click()
+    p("#closeReport").click()
+    page.get_by_role("button",name="Correction inbox").click()
+    expect(p("#reportCenterBody")).to_contain_text("Check the night shift")
+    page.get_by_role("button",name="Resolve",exact=True).click()
+    expect(p("#reportCenterBody")).to_contain_text("No pending corrections")
+    p("#closeReportCenter").click()
+    p("#logout").click()
+    expect(p("#status")).to_contain_text("Attendance updated")
+    p("#admin").click()
+    p("#password").fill("synthetic-only")
+    p("#signIn").click()
+    expect(p("#siteName")).to_contain_text("Site A")
+    p("#logout").click()
+    expect(p("#status")).to_contain_text("Attendance updated")
+    page.evaluate("fixture.allowed = [fixture.allowed[1]]")
+    p("#admin").click()
+    p("#password").fill("synthetic-only")
+    p("#signIn").click()
+    expect(p("#siteName")).to_contain_text("Site B")
+    page.emulate_media(reduced_motion="reduce")
+    assert page.locator(".register-skeleton i").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
+    assert page.locator(".loading-ring").evaluate("e=>getComputedStyle(e,'::before').animationName") == "none"
+
+def main():
+    httpd = ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(ROOT)))
+    Thread(target=httpd.serve_forever,daemon=True).start()
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),args=['--no-sandbox'])
+            page = browser.new_page(service_workers='block')
+            errors = []
+            page.on("pageerror",lambda error: errors.append(str(error)))
+            page.route("https://esm.sh/@supabase/supabase-js@*",lambda route:route.fulfill(path=ROOT/'tests/browser-client.js',content_type="application/javascript",headers={"access-control-allow-origin":"*"}))
+            page.route("**/version.json",lambda r:r.fulfill(json={"version":"fixture-update"}))
+            page.goto(f"http://127.0.0.1:{httpd.server_port}/")
+            run(page)
+            assert not errors, errors
+            browser.close()
+            print("Chromium regression passed at 320, 360, 390, 430 and 1280px with synthetic public and admin data.")
+    finally:
+        httpd.shutdown()
+if __name__ == "__main__":
+    main()
