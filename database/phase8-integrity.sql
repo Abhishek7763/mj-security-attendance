@@ -1,0 +1,4 @@
+revoke all on public.guards,public.attendance,public.month_locks,public.daily_totals from anon;
+create function public.guard_identity_protect() returns trigger language plpgsql security invoker set search_path='' as $$ begin if new.employee_code<>old.employee_code or new.id<>old.id then raise exception 'Employee identity is immutable'; end if; if exists(select 1 from public.attendance a where a.guard_id=old.id and (a.duty_date<new.joined_on or (new.left_on is not null and a.duty_date>new.left_on))) then raise exception 'Assignment dates would exclude recorded attendance'; end if; return new; end $$;
+revoke execute on function public.guard_identity_protect() from public;
+create trigger guard_identity_protect before update on public.guards for each row execute function public.guard_identity_protect();
