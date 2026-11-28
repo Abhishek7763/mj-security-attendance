@@ -12,3 +12,7 @@ jobs:
       - run: python -m pip install playwright==1.62.0
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser.py
+      - run: python -m pip install pymupdf==1.26.6
+      - run: npm install --prefix "$RUNNER_TEMP/pdf" --ignore-scripts --save-exact pdfmake@0.3.15
+      - run: npm audit --prefix "$RUNNER_TEMP/pdf" --audit-level=high
+      - run: PDFMAKE_BUILD="$RUNNER_TEMP/pdf/node_modules/pdfmake/build" python tests/pdf.py

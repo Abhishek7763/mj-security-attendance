@@ -130,3 +130,11 @@ body.printing-register{margin:0!important;padding:0!important;width:auto!importa
 #grid.summary-view thead tr:first-child th.name{width:auto}#grid.summary-view .serial{width:28px}#grid.summary-view .name{max-width:none!important}#grid.summary-view .guard-link{white-space:normal;overflow-wrap:anywhere}
 
 .register-viewbar{flex-wrap:wrap}.register-viewbar select{flex:1;min-width:75px;max-width:150px}#shareWhatsApp{color:#137333;border-color:#a8dab5}#loadingPanel small{animation:mj-loading-pulse 1.4s ease-in-out infinite}@keyframes mj-loading-pulse{50%{opacity:.5}}@media(prefers-reduced-motion:reduce){#loadingPanel small{animation:none}}
+@media print {
+  @page personal { size: A4 portrait; margin: 12mm; }
+  body.printing-personal { page: personal; }
+  body.printing-personal > :not(#report), body.printing-personal #report > button,
+  body.printing-personal #personalActions { display:none!important; }
+  body.printing-personal #report { display:block!important; position:static!important; inset:auto; margin:0; padding:0; width:100%; max-width:none; max-height:none; overflow:visible; border:0; }
+  body.printing-personal #report::backdrop { background:none; }
+}

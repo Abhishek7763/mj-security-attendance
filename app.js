@@ -198,3 +198,34 @@ $('weekView')?.addEventListener('change',()=>{render();$('grid').scrollLeft=0});
 $('attendanceFilter')?.addEventListener('change',render);
 
 $('shareWhatsApp')?.addEventListener('click',()=>{if(!personal)return;const {g,month,n,o,t,demo}=personal;const message=(demo?'SAMPLE DATA\n':'')+'MJ Security Services\n'+g.name+' · '+month+'\nDuty: '+n+' | OT: '+o+' | Total: '+t;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')});
+
+async function downloadPdf(personalOnly) {
+  const chosen = personalOnly ? guards.filter(g => g.id === personal?.g.id) : guards;
+  if (busy || !chosen.length) return;
+  const button = $(personalOnly ? 'personalPdf' : 'registerPdf');
+  const label = button.textContent;
+  const month = $('month').value, scope = siteId || publicSite, sample = demoMode;
+  const snapshot = {month, location:siteLabel || $('viewerTitle').textContent, sample, days:days(), personal:personalOnly,
+    rows:chosen.map(g => ({name:g.name, counts:counts(g),
+      marks:Array.from({length:days()}, (_,i) => ['day','night'].map(s => shiftMark(rec(g,i+1),s) || '–'))}))};
+  button.disabled = true;
+  button.textContent = 'Preparing PDF…';
+  try {
+    const {downloadAttendance} = await import('./attendance-pdf.js');
+    await downloadAttendance(snapshot, () => month === $('month').value && scope === (siteId || publicSite) && sample === demoMode && guards.some(g => g.id === chosen[0].id));
+  } catch {
+    alert('PDF download failed. Try again or use the browser print option.');
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+$('registerPdf').onclick = () => downloadPdf(false);
+$('personalPdf').onclick = () => downloadPdf(true);
+
+$('personalPrint').onclick = () => {
+  if (!personal || !$('report').open) return;
+  document.body.classList.add('printing-personal');
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing-personal'), {once:true});
+  window.print();
+};
