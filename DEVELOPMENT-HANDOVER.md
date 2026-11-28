@@ -16,3 +16,8 @@ Syntax and attendance calculation checks previously passed; v20 five date-range 
 7. Security/performance: inspect full git history/all branches for secrets, rotate any exposed secret, review RLS and Edge authorization, test two admins across locations, verify month lock, rate limits, dependency pinning, query indexes, CI results. Use staging fixtures. Only then tag v1.0.0 stable.
 ## Next chat instruction
 Read this file and current source before editing. Continue from first incomplete item, avoid duplicating existing features, push incremental tested changes, report actual results and blockers. Do not assume deployment or browser tests succeeded.
+
+## Development branch verification, 28 November 2026
+Base main a4271e4. Phase 1 changes clear previous public scope immediately, reject superseded results, preserve same-scope rows only on transport failure, and funnel reconnect, polling and database notifications through the edit guard. Removed an obsolete inline mobile footer override. The original rotating ring and Excel register remain.
+- Both production URLs returned HTTP 200 and reached “Attendance updated” in Chromium with no page exceptions. Pages served the v20 entry point. Vercel served v19 and reported production READY at 048d910.
+- Local Chromium, synthetic transport: 320/360/390/430/1280px, footer geometry, dark mode, month/week/Today/summary, filters, personal calendar, remembered guard, WhatsApp message construction, racing month/location responses, admin sign-in UI, bulk save/undo/redo and open-draft refresh suppression passed. Node syntax and six attendance cases passed. These are simulated backend tests; staging Auth, RLS and full production parity remain open.

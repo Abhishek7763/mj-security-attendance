@@ -8,3 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node tests/attendance.mjs
+
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser.py
