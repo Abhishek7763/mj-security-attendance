@@ -1,0 +1,14 @@
+create function public.business_snapshot() returns jsonb language sql stable security invoker set search_path='' as $$ select jsonb_build_object('companies',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from public.companies t),'locations',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from public.locations t),'guards',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from public.guards t),'attendance',(select coalesce(jsonb_agg(to_jsonb(t) order by guard_id,duty_date),'[]') from public.attendance t),'profiles',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from public.profiles t),'memberships',(select coalesce(jsonb_agg(to_jsonb(t) order by user_id,location_id),'[]') from public.location_memberships t),'month_locks',(select coalesce(jsonb_agg(to_jsonb(t) order by location_id,month_start),'[]') from public.month_locks t),'audit_logs',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from public.audit_logs t),'corrections',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from public.correction_requests t)) $$;
+revoke execute on function public.business_snapshot() from public,anon,authenticated;
+grant execute on function public.business_snapshot() to service_role;
+create function public.reset_business(p_owner uuid,p_digest text) returns void language plpgsql security invoker set search_path='' as $$ begin
+lock table public.companies,public.locations,public.guards,public.attendance,public.profiles,public.location_memberships,public.month_locks,public.audit_logs,public.correction_requests,public.viewer_links in access exclusive mode;
+if not exists(select 1 from public.profiles where id=p_owner and active and role='super_admin') then raise exception 'Owner required'; end if;
+if md5(public.business_snapshot()::text) is distinct from p_digest then raise exception 'Data changed; download a fresh backup'; end if;
+delete from public.correction_requests; delete from public.viewer_links; delete from public.attendance; delete from public.audit_logs; delete from public.month_locks; delete from public.guards; delete from public.location_memberships; delete from public.locations; delete from public.companies; update public.profiles set active=false where id<>p_owner;
+end $$;
+revoke execute on function public.reset_business(uuid,text) from public,anon,authenticated;
+grant execute on function public.reset_business(uuid,text) to service_role;
+create function public.backup_business() returns jsonb language sql stable security invoker set search_path='' as $$ select jsonb_build_object('data',s,'digest',md5(s::text)) from (select public.business_snapshot() s) x $$;
+revoke execute on function public.backup_business() from public,anon,authenticated;
+grant execute on function public.backup_business() to service_role;
