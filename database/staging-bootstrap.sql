@@ -312,3 +312,6 @@ end $$;
 
 -- Catalog parity: production column absent from historical migrations.
 alter table public.locations add column public_attendance boolean not null default false;
+
+-- Match production view privileges.
+revoke select,insert,update,delete on public.daily_totals from service_role;
