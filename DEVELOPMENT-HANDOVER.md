@@ -103,3 +103,6 @@ User gave a brief affirmative response to the two-browser Realtime question; rec
 
 ### Backup destination checkpoint
 Owner selected Google Drive; dedicated empty folder created and read back through Drive connector. Folder identifier kept out of public repository. No sharing changes or production data export. Freshness monitor added in 0e07954 and recovery instructions in f47238d. Private runner provisioning and secret installation are not supported by current GitHub connector; require owner-side setup or authorized browser workflow. Verify Drive permissions, independent recovery key, retention and failure alert before enabling. No stable release until hosted restore and remaining browser/security gates pass.
+
+### Final feature-freeze checkpoint
+Owner requested final build and no further feature work. See database/RELEASE-CANDIDATE.md for acceptance evidence and remaining gates. Existing application build 20261129-27 retained; this is a documentation-only release candidate checkpoint, not a stable tag or claim of unexecuted tests passing. Resume only outstanding verification and private backup activation. No production changes.
