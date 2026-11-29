@@ -8,6 +8,7 @@ from functools import partial
 from pathlib import Path
 from threading import Thread
 from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -100,6 +101,47 @@ def browser_context(browser, api, anon_key, url, sdk, account, password, shared)
     return page,state
 
 
+
+def verify_viewer_link(db, settings, site, password):
+    api, key = settings['API_URL'], settings['ANON_KEY']
+    def post(path, body, token, expected=200):
+        req = Request(api+path, data=json.dumps(body).encode(), headers={
+            'Content-Type':'application/json', 'apikey':key, 'Authorization':'Bearer '+token})
+        try:
+            response = urlopen(req, timeout=60)
+        except HTTPError as error:
+            response = error
+        with response:
+            assert response.status == expected, (path, body.get('action'), response.status, expected)
+            return json.load(response)
+
+    viewer = '/functions/v1/view-attendance'
+    email = 'qa_viewer_owner@mj-security.invalid'
+    owner = create_account(api, settings['SERVICE_ROLE_KEY'], email, password)
+    db.execute("insert into profiles(id,role,active) values (%s,'super_admin',true)", (owner,))
+    session = post('/auth/v1/token?grant_type=password', {'email':email,'password':password}, key)
+    admin = session['access_token']
+    pin = str(100000 + secrets.randbelow(900000))
+    replacement_pin = str(int(pin) + 1) if pin != '999999' else '100000'
+    def rotate(value):
+        return post(viewer, {'action':'rotate','site':site,'pin':value}, admin)['token']
+    def read(token, supplied_pin, expected=200):
+        return post(viewer, {'action':'read','token':token,'pin':supplied_pin,'month':'2026-11'},key,expected)
+
+    first = rotate(pin)
+    assert read(first,'').get('pinRequired')
+    assert read(first,replacement_pin).get('denied')
+    assert read(first,pin)['site']['name'] == 'Shared site'
+    second = rotate(replacement_pin)
+    assert first != second
+    read(first,pin,404)
+    assert read(second,pin).get('denied')
+    assert read(second,replacement_pin)['site']['name'] == 'Shared site'
+    post(viewer, {'action':'revoke','site':site}, admin)
+    read(second,replacement_pin,404)
+    print('Private viewer Edge HTTP checks passed: PIN prompt, scoped read, rotation and revocation.')
+
+
 def main():
     settings = json.loads(Path(os.environ['MJ_LOCAL_STATUS']).read_text())
     api, dsn = settings['API_URL'],settings['DB_URL']
@@ -142,6 +184,7 @@ def main():
                 assert db.execute("select day_status,night_status from attendance").fetchall()==[('P','P')]
                 browser.close()
                 print('Two real Auth logins, scoped locations, stale editor conflict, live WebSocket updates with polling disabled, logout and persisted shift values passed.')
+            verify_viewer_link(db, settings, shared, password)
         finally:
             server.shutdown()
 
