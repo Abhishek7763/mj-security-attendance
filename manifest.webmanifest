@@ -16,5 +16,12 @@
   "description": "Attendance management for MJ Security Services, with monthly registers, personal attendance and reports.",
   "scope": "./",
   "id": "./",
-  "lang": "en-IN"
+  "lang": "en-IN",
+  "orientation": "any",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "dir": "ltr",
+  "prefer_related_applications": false
 }
