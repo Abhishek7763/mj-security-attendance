@@ -1,0 +1,421 @@
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.89.0';
+import {describeShift} from '../manpower.mjs';
+const client=createClient('https://jjkqvamllflsbfjjpjnm.supabase.co','sb_publishable_3IaGELdLMLDOvh0wiP36wQ_tAFrtU0u');
+const $=id=>document.getElementById(id);let demoMode=false,autoDemo=true;let guards=[],records=new Map(),role='',busy=false,epoch=0;
+let sessionGeneration=0,accountId='',siteId=null,siteLabel='',siteTargets={};const editor=()=>!!siteId&&['owner','super_admin','location_admin'].includes(role);const owner=()=>['owner','super_admin'].includes(role);let locked=false;let selected=null, picks=new Map(), undoStack=[], redoStack=[];let loadedMonth='',loadFailed=false,lastSignature='';function resetOpeningMonth(){const month=localToday().slice(0,7),field=$('month');field.defaultValue=month;field.value=month;try{localStorage.removeItem('mj-month');sessionStorage.removeItem('mj-month')}catch{}return month}resetOpeningMonth();
+function status(s){$('status').textContent=s}function working(v){busy=v;$('grid').setAttribute('aria-busy',String(v));$('status').classList.toggle('busy',v);$('loadingPanel').hidden=!(v&&!guards.length);render()}
+function days(){const [y,m]=$('month').value.split('-').map(Number);return new Date(y,m,0).getDate()}
+function date(d){return $('month').value+'-'+String(d).padStart(2,'0')}
+function rec(g,d){return records.get(g.id+'|'+date(d))||{}}
+function counts(g){let n=0,o=0;const last=days();for(let d=1;d<=last;d++){const r=rec(g,d),a=r.day_status==='P',b=r.night_status==='P';n+=Number(a||b);o+=Number(a&&b)}return[n,o,n+o]}
+function updateStats(values) {
+  const stats = $('stats');
+  ['Guards','Duty','OT','Total'].forEach((label,index) => {
+    let number = stats.children[index]?.querySelector('b');
+    if (!number) {
+      const cell = el('div',label);
+      number = el('b','');
+      cell.append(number);
+      stats.append(cell);
+    }
+    const text = String(values[index]);
+    if (number.textContent === text) return;
+    number.textContent = text;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      number.animate([{opacity:0.55},{opacity:1}],{duration:180});
+    }
+  });
+}
+function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
+const guardNameOrder=new Intl.Collator('en',{sensitivity:'base',numeric:true});function render(){guards.sort((a,b)=>guardNameOrder.compare(a.name.trim(),b.name.trim())||String(a.id).localeCompare(String(b.id)));const ds=days(),visibleDays=registerDays(ds),tot=[0,0,0],edit=editor()&&!busy&&!demoMode&&!locked;const totalsByGuard=new Map();guards.forEach(g=>{const values=counts(g);totalsByGuard.set(g.id,values);values.forEach((v,i)=>tot[i]+=v)});updateStats([guards.length,...tot]);const t=el('table','');t.style.zoom=$('zoom').value/100;const h=t.createTHead(),r=h.insertRow(),r2=h.insertRow(),name=el('th','Guard name','name');name.rowSpan=2;const serial=el('th','#','serial');serial.rowSpan=2;r.append(serial,name);for(const d of visibleDays){const c=el('th',d);c.colSpan=2;c.dataset.date=date(d);const cls=date(d)===localToday()?'today':new Date(date(d)+'T12:00:00').getDay()===0?'sunday':'';c.className=cls;r.append(c);r2.append(el('th','D',cls),el('th','N',cls))}for(const [i,s] of ['Duty','OT','Total'].entries()){const c=el('th',s,'frozen-total ft'+i);c.rowSpan=2;r.append(c)}const body=t.createTBody();for(const g of guards.filter(matchesRegister)){const row=body.insertRow();row.dataset.guard=g.id;if(selected?.id===g.id)row.classList.add('selected-row');const nm=el('td',g.name,'name');const nb=el('button',g.name,'guard-link');nm.replaceChildren(nb);nb.onclick=()=>guardReport(g);row.append(el('td',guards.indexOf(g)+1,'serial'),nm);for(const d of visibleDays)for(const s of ['day_status','night_status']){const a=rec(g,d),v=a[s],ot=v==='P'&&a.day_status==='P'&&a.night_status==='P'&&s===(a.ot_shift==='day'?'day_status':'night_status'),c=el('td',ot?'O':v||'–','slot '+(ot?'o':(v||'').toLowerCase()));c.dataset.day=d;c.dataset.shift=s;if(selected?.id===g.id&&selected?.date===date(d)&&selected?.shift===s)c.classList.add('selected-cell');c.addEventListener('click',()=>{if(!editor()||demoMode){showCell(g,d);return}selected={id:g.id,date:date(d),shift:s};document.querySelectorAll('.selected-cell,.selected-row').forEach(x=>x.classList.remove('selected-cell','selected-row'));c.classList.add('selected-cell');row.classList.add('selected-row');$('selection').textContent=g.name+' · '+date(d)+' · '+(s==='day_status'?'Day':'Night')+' · '+(ot?'Overtime':v==='P'?'Present':v==='A'?'Absent':'Not marked')});if(edit&&date(d)>=g.joined_on&&(!g.left_on||date(d)<=g.left_on)){const key=g.id+'|'+date(d)+'|'+s;if(picks.has(key))c.classList.add('picked');c.tabIndex=0;const choose=()=>{if(!$('multi').checked){openQuickDay(g,d);return}if(picks.has(key))picks.delete(key);else picks.set(key,{g,d:date(d),s});render()};c.onclick=choose;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}}}row.append(c)}totalsByGuard.get(g.id).forEach((v,i)=>row.append(el('td',v,'total frozen-total ft'+i)))}const foot=t.createTFoot(),fr=foot.insertRow(),fl=el('td','Shift strength','name strength');fr.append(el('td','Σ','serial strength'),fl);for(const d of visibleDays)for(const s of ['day_status','night_status'])fr.append(el('td',guards.filter(g=>rec(g,d)[s]==='P').length,'strength'));tot.forEach((v,i)=>fr.append(el('td',v,'strength frozen-total ft'+i)));const grid=$('grid'),x=grid.scrollLeft,y=grid.scrollTop;grid.replaceChildren(t);grid.scrollLeft=x;grid.scrollTop=y;updateEmpty();refreshMissing();updateTabs();updatePersonal();if($('report').open&&!$('personalActions').hidden&&personal&&personal.month===$('month').value){const pg=guards.find(g=>g.id===personal.g.id);if(pg)openPersonal(pg);else $('report').close();}document.body.classList.toggle('owner-view',editor()&&!demoMode);document.querySelector('.selectionbar').hidden=!editor()||demoMode;$('lockState').hidden=demoMode||!locked;$('lockMonth').hidden=!editor()||!owner()||demoMode;$('lockMonth').disabled=busy;$('lockMonth').textContent=locked?'Unlock month':'Lock month';$('lockState').textContent=demoMode?'Sample':locked?'Finalized':'Open';$('history').hidden=!editor()||demoMode;$('entry').hidden=!editor()||demoMode;$('pickCount').textContent=picks.size+' selected';for(const id of ['applyP','applyA','applyClear','fill'])$(id).disabled=!edit||!picks.size;$('undo').disabled=!edit||!undoStack.length;$('redo').disabled=!edit||!redoStack.length;$('add').hidden=!editor()||demoMode;$('mark').hidden=true;$('add').disabled=!editor()||busy||demoMode;$('mark').disabled=!edit;$('month').disabled=busy;$('refresh').disabled=busy;$('export').disabled=busy}
+async function pages(make){let out=[];for(let i=0;;i+=500){const {data,error}=await make().range(i,i+499);if(error)throw error;out.push(...data);if(data.length<500)return out}}
+function sample(){if(viewerToken||role)return;++epoch;publicPending=false;clearPublicRegister();$('loadingPanel').hidden=true;$('status').classList.remove('busy');$('grid').setAttribute('aria-busy','false');picks.clear();demoMode=true;guards=Array.from({length:17},(_,i)=>({id:'demo-'+i,name:'Demo Guard '+String(i+1).padStart(2,'0'),joined_on:date(1)}));records=new Map();for(let i=0;i<guards.length;i++)for(let d=1;d<=Math.min(days(),24);d++){let k=(i*7+d*3)%13;records.set(guards[i].id+'|'+date(d),{day_status:k<7?'P':k===12?'A':null,night_status:k>=7&&k<12||k===2?'P':null})}$('demoNotice').hidden=false;status('Sample attendance only');render()}
+async function load({background=false}={}){if(viewerToken&&!role)return viewerLoad();if(!role&&!demoMode)return publicLoad();if(!siteId){if(!role&&(demoMode||autoDemo)&&!viewerToken)sample();else if(!role){guards=[];records.clear();render();status('Location access required')}return;}const requested=$('month').value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(requested)){++epoch;guards=[];records.clear();working(false);status('Choose a valid month');return}if(demoMode){sample();return;}const scope=siteId;const token=++epoch;const quiet=background&&loadedMonth===requested&&!loadFailed;if(!quiet){if(loadedMonth!==requested){guards=[];records=new Map();locked=false;}working(true)}else{busy=true;$('status').classList.add('busy')}status('Loading attendance…');try{const [g,a,l]=await Promise.all([pages(()=>client.from('guards').select('*').eq('location_id',scope).order('id')),pages(()=>client.from('attendance').select('*').eq('location_id',scope).gte('duty_date',date(1)).lte('duty_date',date(days())).order('guard_id').order('duty_date')),client.from('month_locks').select('locked').eq('location_id',scope).eq('month_start',date(1)).maybeSingle()]);if(l.error)throw l.error;if(token!==epoch)return;locked=!!l.data?.locked;const signature=JSON.stringify([g,a,locked,requested]);const unchanged=quiet&&signature===lastSignature;lastSignature=signature;loadedMonth=requested;loadFailed=false;guards=g.filter(x=>x.joined_on<=date(days())&&(!x.left_on||x.left_on>=date(1)));records=new Map(a.map(x=>[x.guard_id+'|'+x.duty_date,x]));if(!guards.length&&autoDemo&&!role){sample()}else status('Attendance updated · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));if(unchanged){busy=false;$('status').classList.remove('busy');return}}catch(e){if(token===epoch){loadFailed=true;guards=[];records.clear();picks.clear();undoStack=[];redoStack=[];status(navigator.onLine?'Unable to refresh. Please try again.':'No internet connection. Please reconnect.')}}finally{if(token===epoch&&busy)working(false)}}
+$('auth').onsubmit=async e=>{e.preventDefault();const b=$('signIn');b.disabled=true;b.textContent='Signing in…';$('loginError').textContent='';try{let email=$('email').value.trim().toLowerCase();if(!email.includes('@'))email+='@mj-security.invalid';const {error}=await client.auth.signInWithPassword({email,password:$('password').value});if(error)throw error;$('password').value='';await start()}catch(e){$('login').hidden=false;$('app').hidden=true;$('loginError').textContent=e.message||'Unable to sign in';console.error('Sign in or dashboard failed',e)}finally{b.disabled=false;b.textContent='Sign in'}};
+async function start(){const generation=++sessionGeneration;stopSync();accountId='';++epoch;publicPending=false;busy=false;loadedMonth='';clearPublicRegister();$('loadingPanel').hidden=true;$('status').classList.remove('busy');$('grid').setAttribute('aria-busy','false');siteId=null;siteLabel='';$('siteBar').hidden=true;const {data:{user},error}=await client.auth.getUser();if(generation!==sessionGeneration)return;$('adminHome').hidden=true;$('ownerConsole').hidden=true;$('ownerConsole').replaceChildren();if(error||!user||viewerToken){role='';demoMode=false;autoDemo=false;$('viewerTitle').textContent='';$('role').textContent='VIEW ONLY';$('login').hidden=true;$('app').hidden=false;$('admin').hidden=!!viewerToken;$('logout').hidden=true;await load();return;}const p=await client.from('profiles').select('role,active').eq('id',user.id).maybeSingle();if(generation!==sessionGeneration)return;if(p.error||!p.data?.active||!['owner','super_admin','location_admin'].includes(p.data.role)){await client.auth.signOut();await start();$('login').hidden=false;$('app').hidden=true;$('loginError').textContent='Account not approved. Contact your administrator.';return}++epoch;demoMode=false;guards=[];records.clear();role=p.data.role;accountId=user.id;$('publicCompany').hidden=true;$('admin').hidden=true;$('logout').hidden=false;$('role').textContent=role.toUpperCase();$('login').hidden=true;$('app').hidden=true;$('adminHome').hidden=false;$('adminTitle').textContent=role==='location_admin'?'Location Admin':'Super Admin';$('adminEmail').textContent=role==='location_admin'?'Manage guards and daily attendance':'Manage your admin accounts';$('ownerReports').hidden=owner();if(owner()){ $('adminSites').replaceChildren();$('ownerConsole').hidden=false;try{const {mountOwner}=await import('../owner.js');await mountOwner(client,$('ownerConsole'));}catch(e){$('ownerConsole').replaceChildren(el('p','Dashboard failed to load. Please refresh.'),Object.assign(el('button','Retry dashboard'),{onclick:()=>start()}));}}const {data,error:siteError}=await client.from('locations').select('id,name,day_target,night_target,companies!inner(name,active)').eq('active',true).eq('companies.active',true).order('name');if(generation!==sessionGeneration)return;$('adminSites').replaceChildren(...(siteError?[el('p','Unable to load locations. Sign out and try again.')]:data.length?data.map(s=>{const b=el('button',(s.companies?.name||'Company')+' · '+s.name,'site-choice');b.onclick=()=>openSite(s);return b}):[el('p','No locations assigned yet.')]));
+if (!siteError) {
+  const remembered = data.find(site => site.id === getPref('mj-location-'+user.id));
+  if (!owner() && (remembered || data.length === 1)) await openSite(remembered || data[0]);
+  if (owner() && remembered) {
+    const button = el('button','Open last location · '+remembered.name,'site-choice');
+    button.onclick = () => openSite(remembered);
+    $('adminSites').prepend(button);
+  }
+}
+}
+$('logout').onclick=async()=>{stopSync();++sessionGeneration;++epoch;accountId='';await client.auth.signOut();role='';siteId=null;autoDemo=true;demoMode=false;personal=null;picks.clear();undoStack=[];redoStack=[];guards=[];records.clear();$('app').hidden=false;$('login').hidden=true;await start()};
+$('add').onclick=async()=>{if(busy||!editor())return;const name=prompt('Guard full name');if(!name?.trim())return;const joined_on=prompt('Joining date (YYYY-MM-DD)',date(1));if(!joined_on||!/^\d{4}-\d{2}-\d{2}$/.test(joined_on))return;working(true);const {error}=await client.from('guards').insert({name:name.trim(),joined_on,location_id:siteId});if(error){status(error.message);working(false)}else await load()};
+$('month').onchange=()=>{picks.clear();selected=null;load()};$('refresh').onclick=load;$('search').oninput=render;$('zoom').oninput=()=>{$('pct').textContent=$('zoom').value+'%';try{localStorage.setItem('mj-zoom',$('zoom').value)}catch{}render()};$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('grid').requestFullscreen?.();
+$('export').onclick=()=>{const q=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};const head=['Guard'];for(let d=1;d<=days();d++)head.push(d+' Day',d+' Night');head.push('Duty','OT','Total');const rows=[head,...guards.map(g=>{const a=[g.name];for(let d=1;d<=days();d++){const r=rec(g,d);a.push(shiftMark(r,'day'),shiftMark(r,'night'))}return a.concat(counts(g))})];const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download=(demoMode?'DEMO-':'MJ-')+$('month').value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('demo').onclick=()=>{if(!busy&&!role)sample()};$('live').onclick=()=>{autoDemo=false;demoMode=false;$('demoNotice').hidden=true;load()};
+function localToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function updateTabs(){const [y,m]=$('month').value.split('-').map(Number);if(!y||!m)return;$('tabs').replaceChildren(...[-2,-1,0,1].map(n=>{const d=new Date(y,m-1+n,1),v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),b=el('button',d.toLocaleDateString('en',{month:'short',year:'numeric'}),n===0?'active-tab':'');b.disabled=busy;b.onclick=()=>{$('month').value=v;selected=null;picks.clear();$('selection').textContent='Select an attendance cell';load()};return b}))}
+function jumpToday(){const t=localToday();if($('month').value!==t.slice(0,7)){$('month').value=t.slice(0,7);return load().then(scrollToday)}scrollToday()}
+function scrollToday(){const g=$('grid'),c=g.querySelector('th[data-date="'+localToday()+'"]');if(c)g.scrollTo({left:g.scrollLeft+c.getBoundingClientRect().left-g.getBoundingClientRect().left-170,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+$('today').onclick=()=>{if($('weekView')?.value!=='0'&&$('weekView'))$('weekView').value=String(Math.ceil(Number(localToday().slice(-2))/7));render();jumpToday()};
+try{const z=Number(localStorage.getItem('mj-zoom'));if(z>=40&&z<=150){$('zoom').value=z;$('pct').textContent=z+'%'}}catch{}
+$('admin').onclick=()=>{$('login').hidden=false;$('app').hidden=true;$('loginError').textContent='';$('email').focus()};$('cancelLogin').onclick=()=>{$('login').hidden=true;$('app').hidden=false;$('password').value=''};$('togglePassword').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('togglePassword').textContent=p.type==='password'?'Show':'Hide'};
+setInterval(safeRefresh,30000);
+
+function guardReport(g){openPersonal(g)}
+$('closeReport').onclick=()=>$('report').close();
+function attendanceState(row) {
+  return {day_status:row?.day_status ?? null,night_status:row?.night_status ?? null,ot_shift:row?.ot_shift || 'night'};
+}
+async function writeRows(rows, originals) {
+  if (busy || !editor() || demoMode || locked || rows.some(r => r.location_id !== siteId)) return false;
+  const scope = siteId, account = accountId, month = $('month').value;
+  const sameScope = () => scope === siteId && account === accountId && month === $('month').value;
+  const changes = rows.map((r,i) => ({guard_id:r.guard_id,duty_date:r.duty_date,...attendanceState(r),expected:attendanceState(originals[i])}));
+  working(true);
+  status('Saving attendance…');
+  try {
+    const {error} = await client.rpc('save_attendance_changes',{p_location:scope,p_changes:changes});
+    if (error) throw error;
+    if (!sameScope()) return false;
+    for (const r of rows) records.set(r.guard_id+'|'+r.duty_date,r);
+    await load();
+    if (!sameScope()) return false;
+    savedFeedback();
+    return true;
+  } catch (error) {
+    if (!sameScope()) return false;
+    const message = error.code === '40001' ? 'Another admin changed this attendance. Close the editor, refresh and review before saving.' :
+      error.code === 'PGRST202' ? 'Safe saving is awaiting a database update. Please contact your administrator.' :
+      error.message || 'Unable to save attendance.';
+    status(message);
+    if (error.code === '40001') alert(message);
+    return false;
+  } finally { if (sameScope()) working(false); }
+}
+async function apply(value,fill=false){if(busy||!editor()||demoMode||locked||!picks.size)return;let targets=[...picks.values()];if(fill){if(targets.length!==1){status('Select one cell to fill the same shift down');return}const p=targets[0];targets=guards.filter(g=>g.name.toLowerCase().includes($('search').value.toLowerCase())&&g.joined_on<=p.d&&(!g.left_on||g.left_on>=p.d)).map(g=>({g,d:p.d,s:p.s}));value=records.get(p.g.id+'|'+p.d)?.[p.s]??null}if(targets.length>1&&!confirm('Update '+targets.length+' selected shifts?'))return;const before=new Map(),after=new Map();for(const {g,d,s} of targets){if(d.slice(0,7)!==$('month').value||d<g.joined_on||(g.left_on&&d>g.left_on))continue;const key=g.id+'|'+d,r=records.get(key)||{};if(!before.has(key)){const base={location_id:siteId,guard_id:g.id,duty_date:d,day_status:r.day_status??null,night_status:r.night_status??null,ot_shift:r.ot_shift||'night'};before.set(key,base);after.set(key,{...base})}const next=after.get(key);if(value==='P'&&next[s]!=='P'&&next[s==='day_status'?'night_status':'day_status']==='P')next.ot_shift=s==='day_status'?'day':'night';next[s]=value}if(!after.size)return;const action={before:[...before.values()],after:[...after.values()]};if(await writeRows(action.after,action.before)){undoStack.push(action);redoStack=[];picks.clear();render();status('Attendance saved')}}
+async function history(from,to,key){if(!from.length||busy||!editor()||demoMode)return;const action=from[from.length-1];if(action[key].some(r=>r.duty_date.slice(0,7)!==$('month').value)){status('Open the original month to undo or redo');return}if(await writeRows(action[key],action[key === 'before' ? 'after' : 'before'])){from.pop();to.push(action);picks.clear();render();status('Attendance saved')}}
+$('applyP').onclick=()=>apply('P');$('applyA').onclick=()=>apply('A');$('applyClear').onclick=()=>apply(null);$('fill').onclick=()=>apply(null,true);$('undo').onclick=()=>history(undoStack,redoStack,'before');$('redo').onclick=()=>history(redoStack,undoStack,'after');$('clearPicks').onclick=()=>{picks.clear();render()};
+
+$('lockMonth').onclick=async()=>{if(busy||demoMode||!editor()||!owner())return;if(!confirm((locked?'Unlock ':'Lock ')+$('month').value+'?'))return;working(true);try{const {error}=await client.from('month_locks').upsert({location_id:siteId,month_start:date(1),locked:!locked},{onConflict:'location_id,month_start'});if(error)throw error;await load()}catch(e){status(e.message)}finally{working(false)}};
+$('history').onclick=async()=>{if(!editor()||demoMode)return;const {data,error}=await client.from('audit_logs').select('changed_at,operation,before_data,after_data').eq('location_id',siteId).order('changed_at',{ascending:false}).limit(50);if(error){status(error.message);return}$('personalActions').hidden=true;$('reportName').textContent='Recent attendance changes';$('reportBody').replaceChildren(...(data.length?data.map(x=>el('p',new Date(x.changed_at).toLocaleString()+' · '+x.operation+' · '+JSON.stringify(x.after_data??x.before_data))):[el('p','No changes yet')]));$('report').showModal()};
+let subscription = null, syncTimer;
+function stopSync() {
+  clearTimeout(syncTimer);
+  const previous = subscription;
+  subscription = null;
+  if (previous) client.removeChannel(previous).catch(() => {});
+}
+function startSync(scope) {
+  stopSync();
+  if (!accountId || !editor() || siteId !== scope) return;
+  const channel = client.channel('register:'+accountId+':'+scope);
+  subscription = channel;
+  const refresh = () => {
+    if (subscription !== channel) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { if (subscription === channel) safeRefresh(); },500);
+  };
+  for (const table of ['attendance','month_locks']) {
+    for (const event of ['INSERT','UPDATE']) {
+      channel.on('postgres_changes',{event,schema:'public',table,filter:'location_id=eq.'+scope},refresh);
+    }
+  }
+  channel.subscribe();
+}
+function printRegister(){if(!guards.length||busy){status('Load attendance before printing');return}const old=document.getElementById('printRegister');if(old)old.remove();const root=el('section','','print-register');root.id='printRegister';const month=$('month').value;const title=new Date(month+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});const totals=guards.reduce((a,g)=>counts(g).map((v,i)=>a[i]+v),[0,0,0]);const perPage=16;for(let start=0;start<guards.length;start+=perPage){const page=el('article','','print-page');const header=el('div','','print-heading');const logo=el('img');logo.src='../mj-security-logo.webp';logo.alt='MJ Security Services';const heading=el('div');heading.append(el('h1','MJ Security Services'),el('h2','Monthly Attendance Register'),el('p',(demoMode?'SAMPLE REPORT · ':'')+(siteLabel||$('viewerTitle').textContent||'Published attendance')+' | '+title));header.append(logo,heading);page.append(header,el('p','Guards: '+guards.length+'     |     Duty: '+totals[0]+'     |     OT: '+totals[1]+'     |     Total shifts: '+totals[2]+'     |     Hours: '+totals[2]*12,'print-summary'));const t=el('table'),cg=el('colgroup');for(const w of [3,20,...Array(days()*2).fill(69/(days()*2)),...Array(3).fill(8/3)]){const c=el('col');c.style.width=w+'%';cg.append(c)}t.append(cg);const head=t.createTHead(),r=head.insertRow(),sub=head.insertRow();for(const x of ['#','Guard name']){const c=el('th',x);c.rowSpan=2;r.append(c)}for(let d=1;d<=days();d++){const c=el('th',d);c.colSpan=2;r.append(c);sub.append(el('th','D'),el('th','N'))}for(const x of ['Duty','OT','Total']){const c=el('th',x);c.rowSpan=2;r.append(c)}const b=t.createTBody();for(const [i,g] of guards.slice(start,start+perPage).entries()){const row=b.insertRow();row.append(el('td',start+i+1),el('td',g.name,'print-name'));for(let d=1;d<=days();d++)for(const sh of ['day','night']){const v=shiftMark(rec(g,d),sh)||'–';row.append(el('td',v,'print-mark '+v.toLowerCase()))}for(const v of counts(g))row.append(el('td',v,'print-total'))}const tf=t.createTFoot(),tr=tf.insertRow(),label=el('td','Page totals');label.colSpan=2;tr.append(label);const group=guards.slice(start,start+perPage);for(let d=1;d<=days();d++)for(const sh of ['day_status','night_status'])tr.append(el('td',group.filter(g=>rec(g,d)[sh]==='P').length,'print-total'));for(const v of group.reduce((a,g)=>counts(g).map((v,i)=>a[i]+v),[0,0,0]))tr.append(el('td',v,'print-total'));page.append(t,el('p','P = Present   |   O = Overtime   |   A = Absent   |   – = Not marked   |   D = Day   |   N = Night','print-legend'));const foot=el('div','','print-signatures');foot.append(el('span','Prepared by: __________________'),el('span','Verified by: __________________'),el('span','Authorized signatory: __________________'));page.append(foot,el('p','Generated: '+new Date().toLocaleString('en-IN')+'  |  Page '+(Math.floor(start/perPage)+1)+' of '+Math.ceil(guards.length/perPage),'print-meta'));root.append(page)}document.body.append(root);document.body.classList.add('printing-register');const cleanup=()=>{document.body.classList.remove('printing-register');root.remove()};window.addEventListener('afterprint',cleanup,{once:true});const img=root.querySelector('img');const ready=img?.decode?img.decode().catch(()=>{}):Promise.resolve();ready.then(()=>window.print()).catch(cleanup)}
+$('print').onclick=()=>{$('more').open=false;printRegister()};
+const viewToggle=$('registerView');if(viewToggle)viewToggle.onclick=()=>{const summary=$('grid').classList.toggle('summary-view');viewToggle.textContent=summary?'Monthly register':'Duty summary';viewToggle.setAttribute('aria-pressed',String(summary));$('grid').scrollLeft=0;};
+
+
+$('more').addEventListener('click',e=>{if(e.target.closest('button'))$('more').open=false});document.addEventListener('pointerdown',e=>{if(!$('more').contains(e.target))$('more').open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('more').open=false});
+let personal=null;
+function remembered(){try{return localStorage.getItem('mj-personal-id')}catch{return null}}
+function updatePersonal(){const q=$('search').value.trim().toLowerCase(),matches=guards.filter(g=>g.name.toLowerCase().includes(q));$('guardSuggestions').replaceChildren(...matches.slice(0,50).map(g=>{const o=document.createElement('option');o.value=g.name;return o}));const g=q&&matches.length===1?matches[0]:!q&&!demoMode?guards.find(x=>x.id===remembered()):null;const box=$('personalSummary');box.hidden=!g||editor();if(g){const [n,o,t]=counts(g);const b=el('button','View my attendance','personal-open');b.onclick=()=>openPersonal(g);box.replaceChildren(el('strong',g.name),el('span',n+' Duty · '+o+' OT · '+t+' Total'),b)}$('myAttendance').hidden=editor()||demoMode||!guards.some(g=>g.id===remembered())}
+function openPersonal(g){const [n,o,t]=counts(g),month=$('month').value;const selectedDay=personal?.g.id===g.id&&personal.month===month?personal.day:null;personal={g,month,n,o,t,demo:demoMode,day:selectedDay};$('reportName').textContent=g.name;$('personalActions').hidden=false;$('remember').hidden=demoMode;$('mistake').hidden=demoMode;$('remember').textContent=remembered()===g.id?'Forget saved name':'Remember my name';const summary=el('div','','personal-totals');for(const [k,v] of [['Duty',n],['Overtime',o],['Total',t],['Hours',t*12]]){const b=el('div','');b.append(el('strong',v),el('small',k));summary.append(b)}const cal=el('div','','personal-calendar');for(const day of ['Su','Mo','Tu','We','Th','Fr','Sa'])cal.append(el('small',day));const offset=new Date(month+'-01T12:00:00').getDay();for(let i=0;i<offset;i++)cal.append(el('span',''));for(let d=1;d<=days();d++){const r=rec(g,d),p=r.day_status==='P',q=r.night_status==='P',label=p&&q?'OT':p||q?'P':r.day_status==='A'||r.night_status==='A'?'A':'–';const cell=el('button','','calendar-day '+(label==='OT'?'o':label==='P'?'p':label==='A'?'a':''));cell.append(el('strong',d),el('small',label));if(date(d)===localToday())cell.classList.add('profile-today');cell.dataset.day=d;cell.onclick=()=>{personal.day=d;for(const x of cal.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===cell));$('dayDetail').textContent=date(d)+' · Day: '+shiftLabel(r,'day')+' · Night: '+shiftLabel(r,'night')};cal.append(cell)}const detail=el('p','Select a date to see both shifts');detail.id='dayDetail';$('reportBody').replaceChildren(el('p',(demoMode?'Sample · ':'')+new Date(month+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})),summary,cal,el('p','P = Present · OT = Overtime · A = Absent · – = Not marked','profile-legend'),detail);if(selectedDay)cal.querySelector('[data-day="'+selectedDay+'"]')?.click();if(!$('report').open)$('report').showModal()}
+$('remember').onclick=()=>{if(!personal||personal.demo)return;try{if(remembered()===personal.g.id)localStorage.removeItem('mj-personal-id');else localStorage.setItem('mj-personal-id',personal.g.id);$('remember').textContent=remembered()===personal.g.id?'Forget saved name':'Remember my name';updatePersonal()}catch{status('This browser cannot save your name')}};
+$('myAttendance').onclick=()=>{const g=guards.find(g=>g.id===remembered());if(g)openPersonal(g)};
+async function shareText(text){try{if(navigator.share){await navigator.share({text});return}if(navigator.clipboard){await navigator.clipboard.writeText(text);alert('Copied. You can paste it into a message.');return}}catch(e){if(e.name==='AbortError')return}prompt('Copy this message',text)}
+$('sharePersonal').onclick=()=>{if(!personal)return;const {g,month,n,o,t,demo}=personal;shareText((demo?'SAMPLE DATA\n':'')+'MJ Security Services\n'+g.name+' · '+month+'\nDuty: '+n+' | OT: '+o+' | Total: '+t+' | Hours: '+t*12)};
+$('mistake').onclick = async () => {
+  if (!personal || personal.demo) return;
+  if (!personal.day) {alert('Select the date that needs a correction.');return;}
+  const {g,month,day} = personal;
+  const dutyDate = date(day);
+  const issue = prompt('Describe the shift and correction needed for '+dutyDate);
+  if (!issue?.trim()) return;
+  if (!editor()) {
+    await shareText(['Attendance correction request','MJ Security Services',g.name,dutyDate,issue.trim()].join('\n'));
+    return;
+  }
+  if (issue.trim().length > 1000) {alert('Use 1–1000 characters.');return;}
+  const scope = siteId;
+  const button = $('mistake');
+  button.disabled = true;
+  try {
+    const {error} = await client.from('correction_requests').insert({location_id:scope,guard_id:g.id,duty_date:dutyDate,message:issue.trim()});
+    if (error) throw error;
+    if (scope === siteId && month === $('month').value) alert('Correction added to the location inbox.');
+  } catch {alert('Unable to submit the correction. Check access and try again.');}
+  finally {button.disabled = false;}
+};
+function moveMonth(n){if(busy)return;const [y,m]=$('month').value.split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');picks.clear();selected=null;load()}
+$('prevMonth').onclick=()=>moveMonth(-1);$('nextMonth').onclick=()=>moveMonth(1);
+function connection(){ $('connection').hidden=navigator.onLine; }
+window.addEventListener('online',connection);window.addEventListener('offline',connection);$('connection').hidden=navigator.onLine;
+
+function savePref(k,v){try{localStorage.setItem(k,v)}catch{}}
+function getPref(k){try{return localStorage.getItem(k)}catch{return null}}
+function updateEmpty(){const matches=guards.filter(matchesRegister);$('emptyState').hidden=busy||matches.length>0;$('emptyText').textContent=loadFailed?'Could not load records. Check your connection.':guards.length?'No guards match the current search and filters.':'No records available for this month.';$('emptyRetry').textContent=guards.length&&!loadFailed?'Clear filters':'Try again'}
+$('emptyRetry').onclick=()=>{if(guards.length&&!loadFailed){$('search').value='';$('attendanceFilter').value='all';render()}else load()};
+function shiftMark(r,s){return r.day_status==='P'&&r.night_status==='P'&&(r.ot_shift||'night')===s?'O':r[s+'_status']}function shiftLabel(r,s){return ({P:'Present',O:'Overtime',A:'Absent'})[shiftMark(r,s)]||'Not marked'}function showCell(g,d){const r=rec(g,d),p=r.day_status==='P',q=r.night_status==='P';$('cellName').textContent=g.name;const b=$('cellBody');b.replaceChildren(el('p',date(d)+(demoMode?' · Sample':'')),...[[ 'Day shift',shiftLabel(r,'day')],['Night shift',shiftLabel(r,'night')],['Working hours',String((Number(p)+Number(q))*12)+' hrs']].map(([k,v])=>{const row=el('div','','cell-detail');row.append(el('span',k),el('strong',v));return row}));$('cellDialog').showModal()}
+$('cellClose').onclick=()=>$('cellDialog').close();
+$('navRegister').onclick=()=>{$('more').open=false;$('grid').scrollIntoView({block:'nearest'})};
+$('navPersonal').onclick=()=>{const g=guards.find(x=>x.id===remembered());if(g)openPersonal(g);else{$('search').focus();status('Find your name to view personal attendance')}};
+$('navMore').onclick=()=>{$('more').open=!$('more').open};
+const themeMedia=matchMedia('(prefers-color-scheme: dark)');
+function applyDisplay(){document.documentElement.dataset.theme=$('theme').value==='system'?(themeMedia.matches?'dark':'light'):$('theme').value;document.documentElement.dataset.density=$('density').value}
+$('theme').value=['light','dark','system'].includes(getPref('mj-theme'))?getPref('mj-theme'):'light';$('density').value=getPref('mj-density')==='comfortable'?'comfortable':'compact';
+$('theme').onchange=()=>{savePref('mj-theme',$('theme').value);applyDisplay()};$('density').onchange=()=>{savePref('mj-density',$('density').value);applyDisplay()};themeMedia.addEventListener('change',applyDisplay);applyDisplay();
+let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});$('install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null}else alert('Open your browser menu and choose Install app or Add to Home Screen, if available.')};
+async function openSite(s){if(busy)return;++epoch;siteId=s.id;if(accountId)savePref('mj-location-'+accountId,s.id);siteTargets=s;siteLabel=(s.companies?.name||'Company')+' · '+s.name;guards=[];records.clear();picks.clear();undoStack=[];redoStack=[];selected=null;personal=null;loadedMonth='';lastSignature='';locked=false;demoMode=false;autoDemo=false;$('demoNotice').hidden=true;$('siteName').textContent=siteLabel;$('shareSite').hidden=!owner();$('revokeShare').hidden=!owner();$('siteBar').hidden=false;$('adminHome').hidden=true;$('app').hidden=false;$('search').value='';startSync(s.id);await load()}
+
+let dailyScope=null,dailyDraft=new Map();
+function openBulk(){if(!editor()||busy||locked||demoMode)return;const scope=siteId,month=$('month').value,body=$('cellBody');$('cellName').textContent='Bulk attendance';body.replaceChildren();const from=el('input'),to=el('input'),shift=el('select'),skip=el('input'),list=el('div'),all=el('button','Select / deselect all'),save=el('button','Preview and save');from.type=to.type='date';from.min=to.min=date(1);from.max=to.max=date(days());from.value=date(1);to.value=localToday().slice(0,7)===month?localToday():date(days());for(const [v,t] of [['day_status','Day shift'],['night_status','Night shift']]){const o=el('option',t);o.value=v;shift.append(o)}skip.type='checkbox';skip.checked=true;const label=(t,x)=>{const l=el('label',t+' ');l.append(x);return l};const checks=guards.map(g=>{const c=el('input');c.type='checkbox';c.checked=true;list.append(label(g.name,c),el('br'));return [g,c]});all.onclick=()=>{const next=checks.some(([,c])=>!c.checked);checks.forEach(([,c])=>c.checked=next)};list.style.maxHeight='180px';list.style.overflow='auto';body.append(label('From',from),label('To',to),label('Shift',shift),label('Skip already marked dates',skip),all,list,save);save.onclick=async()=>{if(scope!==siteId||month!==$('month').value||busy||locked)return;if(!from.value||!to.value||from.value>to.value||from.value<date(1)||to.value>date(days())){alert('Choose a valid range in this month');return}const before=[],after=[];for(const [g,c] of checks){if(!c.checked)continue;for(let i=1;i<=days();i++){const d=date(i);if(d<from.value||d>to.value||d<g.joined_on||(g.left_on&&d>g.left_on))continue;const r=records.get(g.id+'|'+d)||{},k=shift.value;if((skip.checked&&(r.day_status||r.night_status))||r[k]==='P')continue;const base={location_id:scope,guard_id:g.id,duty_date:d,day_status:r.day_status??null,night_status:r.night_status??null,ot_shift:r.ot_shift||'night'};before.push(base);after.push({...base,[k]:'P',ot_shift:k==='day_status'?'day':'night'})}}if(!after.length){alert('No eligible changes');return}if(!confirm('Save '+after.length+' shifts?'))return;save.disabled=true;try{if(await writeRows(after,before)){undoStack.push({before,after});redoStack=[];$('cellDialog').close();render();status('Bulk attendance saved')}}finally{save.disabled=false}};$('cellDialog').showModal()}
+$('bulkAttendance').onclick=openBulk;
+function openQuickDay(g,d){if(!editor()||busy||locked)return;const scope=siteId,day=date(d),old=rec(g,d),body=$('cellBody');$('cellName').textContent=g.name;body.replaceChildren(el('p',day));const controls=el('div','','daily-controls');for(const [label,ds,ns,ot='night'] of [['Day duty','P',null],['Night duty',null,'P'],['Day duty + Night OT','P','P','night'],['Night duty + Day OT','P','P','day'],['Absent','A','A'],['Clear',null,null]]){const b=el('button',label,'daily-choice');b.type='button';b.setAttribute('aria-pressed',String((old.day_status??null)===ds&&(old.night_status??null)===ns&&(!(ds==='P'&&ns==='P')||(old.ot_shift||'night')===ot)));b.onclick=async()=>{if(scope!==siteId||day.slice(0,7)!==$('month').value||busy)return;for(const x of controls.children)x.disabled=true;const before={location_id:scope,guard_id:g.id,duty_date:day,day_status:old.day_status??null,night_status:old.night_status??null,ot_shift:old.ot_shift||'night'},after={location_id:scope,guard_id:g.id,duty_date:day,day_status:ds,night_status:ns,ot_shift:ot};const ok=await writeRows([after],[before]);if(ok){undoStack.push({before:[before],after:[after]});redoStack=[];render();$('cellDialog').close();status('Attendance saved')}else{for(const x of controls.children)x.disabled=false;body.append(el('p','Save failed. Check connection or permissions.'))}};controls.append(b)}body.append(controls);$('cellDialog').showModal()}
+function renderDaily(){const d=$('dailyDate').value,root=$('dailyRows');root.replaceChildren();dailyDraft=new Map();$('dailyStatus').textContent='';$('dailySave').disabled=true;if(!d||d.slice(0,7)!==$('month').value){$('dailyStatus').textContent='Choose a date in the open register month.';return}for(const g of guards){const eligible=g.joined_on<=d&&(!g.left_on||g.left_on>=d),old=records.get(g.id+'|'+d)||{},row=el('div','','daily-row'),title=el('strong',g.name),total=el('small',''),controls=el('div','','daily-controls'),v={location_id:siteId,guard_id:g.id,duty_date:d,day_status:old.day_status??null,night_status:old.night_status??null,ot_shift:old.ot_shift||'night'};row.append(title,total);if(!eligible){total.textContent=d<g.joined_on?'Starts '+g.joined_on+' · Edit guard to enter earlier duty':'Duty ended '+g.left_on;root.append(row);continue}dailyDraft.set(g.id,{v,old});const buttons=[];const update=()=>{const n=Number(v.day_status==='P')+Number(v.night_status==='P');total.textContent=n===2?'1 Duty + 1 OT':n===1?'1 Duty':v.day_status==='A'||v.night_status==='A'?'Absent / no duty':'Not marked';for(const [b,match] of buttons)b.setAttribute('aria-pressed',String(match()));$('dailySave').disabled=![...dailyDraft.values()].some(({v,old})=>v.day_status!==(old.day_status??null)||v.night_status!==(old.night_status??null)||v.ot_shift!==(old.ot_shift||'night'))};for(const [label,day,night,ot='night'] of [['Day duty','P',null],['Night duty',null,'P'],['Day duty + Night OT','P','P','night'],['Night duty + Day OT','P','P','day'],['Absent','A','A'],['Clear',null,null]]){const b=el('button',label,'daily-choice');b.type='button';b.onclick=()=>{v.day_status=day;v.night_status=night;v.ot_shift=ot;update()};buttons.push([b,()=>v.day_status===day&&v.night_status===night&&(!(day==='P'&&night==='P')||v.ot_shift===ot)]);controls.append(b)}update();row.append(controls);root.append(row)}if(!guards.length){root.append(el('p','No guards registered yet.'));const b=el('button','Add guards');b.onclick=()=>{$('dailyDialog').close();$('manageGuards').click()};root.append(b)}}
+function openDaily(day) {
+  if (!editor() || busy || locked) return;
+  dailyScope = siteId;
+  $('dailyDate').min = date(1);
+  $('dailyDate').max = date(days());
+  $('dailyDate').value = day;
+  renderDaily();
+  $('dailyDialog').showModal();
+}
+$('dailyEntry').onclick = () => openDaily(localToday().slice(0,7) === $('month').value ? localToday() : date(1));
+$('dailyDate').onchange=()=>{if([...dailyDraft.values()].some(({v,old})=>v.day_status!==(old.day_status??null)||v.night_status!==(old.night_status??null)||v.ot_shift!==(old.ot_shift||'night'))&&!confirm('Discard unsaved changes?')){$('dailyDate').value=[...dailyDraft.values()][0].v.duty_date;return}renderDaily()};
+$('dailyClose').onclick=()=>$('dailyDialog').close();
+$('dailySave').onclick=async()=>{if(dailyScope!==siteId||busy||locked)return;const changed=[...dailyDraft.values()].filter(({v,old})=>v.day_status!==(old.day_status??null)||v.night_status!==(old.night_status??null)||v.ot_shift!==(old.ot_shift||'night'));if(!changed.length){$('dailyStatus').textContent='No changes to save.';return}const b=$('dailySave');b.disabled=true;try{if(await writeRows(changed.map(x=>x.v),changed.map(x=>x.old))){undoStack.push({before:changed.map(({v,old})=>({...v,day_status:old.day_status??null,night_status:old.night_status??null,ot_shift:old.ot_shift||'night'})),after:changed.map(x=>({...x.v}))});redoStack=[];render();$('dailyDialog').close();status('Daily attendance saved')}else $('dailyStatus').textContent='Unable to save. Check access and connection.'}finally{b.disabled=false}};
+
+$('backSites').onclick=()=>{if(busy)return;stopSync();++epoch;siteId=null;guards=[];records.clear();picks.clear();undoStack=[];redoStack=[];selected=null;personal=null;render();$('siteBar').hidden=true;$('app').hidden=true;$('adminHome').hidden=false};
+$('manageGuards').onclick=async()=>{if(!editor()||busy)return;const scope=siteId;$('guardManager').showModal();try{const {manageGuards}=await import('../guards.js?v=3');if(scope!==siteId)return;await manageGuards(client,$('guardManagerBody'),scope,owner(),Object.assign(async()=>{if(scope===siteId)await load()},{monthStart:date(1)}))}catch(e){$('guardManagerBody').textContent=e.message}};$('closeGuardManager').onclick=()=>$('guardManager').close();const viewerToken=new URLSearchParams(location.hash.slice(1)).get('view');let viewerPin='';let publicSite='',publicLoadedKey='',publicSignature='';let publicPending = false;
+
+function clearPublicRegister() {
+  publicLoadedKey = '';
+  publicSignature = '';
+  personal = null;
+  selected = null;
+  guards = [];
+  records.clear();
+  $('viewerTitle').textContent = '';
+  for (const id of ['report', 'cellDialog']) if ($(id).open) $(id).close();
+  render();
+}
+
+async function publicLoad() {
+  const token = ++epoch;
+  const month = $('month').value;
+  const initialSite = publicSite;
+  const current = () => token === epoch && !role && !demoMode && month === $('month').value;
+  const keyFor = site => site + '|' + month;
+  const loading = () => {
+    clearPublicRegister();
+    $('loadingPanel').hidden = false;
+    $('emptyState').hidden = true;
+    status('Loading attendance…');
+  };
+  publicPending = true;
+  if (publicLoadedKey !== keyFor(initialSite)) loading();
+  $('grid').setAttribute('aria-busy', 'true');
+  $('status').classList.add('busy');
+  try {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      clearPublicRegister();
+      status('Choose a valid month');
+      return;
+    }
+    const {data, error} = await client.functions.invoke('view-attendance', {body: {action: 'public_list'}});
+    if (!current()) return;
+    if (error) throw error;
+    const sites = data.sites;
+    const site = sites.find(s => s.id === initialSite) || sites[0];
+    const select = $('publicCompany');
+    select.replaceChildren(...sites.map(s => new Option(s.companies.name + ' · ' + s.name, s.id)));
+    select.hidden = sites.length < 2;
+    publicSite = select.value = site?.id || '';
+    if (!site) {
+      clearPublicRegister();
+      status('No published attendance yet');
+      return;
+    }
+    const key = keyFor(site.id);
+    if (publicLoadedKey && publicLoadedKey !== key) loading();
+    const result = await client.functions.invoke('view-attendance', {body: {action: 'public_read', site: site.id, month}});
+    if (!current() || publicSite !== site.id) return;
+    if (result.error) throw result.error;
+    const value = result.data;
+    const signature = JSON.stringify(value);
+    if (key !== publicLoadedKey || signature !== publicSignature) {
+      guards = value.guards;
+      records = new Map(value.attendance.map(r => [r.guard_id + '|' + r.duty_date, r]));
+      $('viewerTitle').textContent = value.site.companies.name;
+      publicLoadedKey = key;
+      publicSignature = signature;
+      loadFailed = false;
+      render();
+    }
+    status('Attendance updated · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
+  } catch (error) {
+    if (!current()) return;
+    if ((!navigator.onLine || error?.name === 'FunctionsFetchError') && publicLoadedKey === keyFor(publicSite)) {
+      status('Offline or refresh failed · Showing last loaded attendance');
+    } else {
+      loadFailed = true;
+      clearPublicRegister();
+      status('Unable to load published attendance');
+    }
+  } finally {
+    if (token === epoch) {
+      publicPending = false;
+      $('loadingPanel').hidden = true;
+      $('grid').setAttribute('aria-busy', 'false');
+      $('status').classList.remove('busy');
+    }
+  }
+}
+$('publicCompany').onchange=()=>{publicSite=$('publicCompany').value;publicLoad()};async function viewerLoad(){const token=++epoch;demoMode=false;autoDemo=false;guards=[];records.clear();$('viewerTitle').textContent='';working(true);try{const {data,error}=await client.functions.invoke('view-attendance',{body:{action:'read',token:viewerToken,pin:viewerPin,month:$('month').value}});if(token!==epoch)return;if(error||data?.error)throw Error('Link unavailable');if(data.pinRequired){viewerPin='';$('viewerGate').hidden=false;$('viewerError').textContent=data.denied?'Incorrect PIN or temporarily blocked.':'Enter your location PIN.';status('PIN required');return}$('viewerGate').hidden=true;$('viewerTitle').textContent=data.site.companies.name+' · '+data.site.name;guards=data.guards;records=new Map(data.attendance.map(x=>[x.guard_id+'|'+x.duty_date,x]));status('Read-only attendance')}catch{if(token!==epoch)return;viewerPin='';$('viewerTitle').textContent='';status('Attendance link unavailable. Contact your administrator.')}finally{if(token===epoch)working(false)}}$('viewerUnlock').onclick=()=>{viewerPin=$('viewerPin').value;$('viewerPin').value='';viewerLoad()};$('shareSite').onclick=async()=>{if(!owner()||!siteId)return;const scope=siteId;const pin=prompt('Optional access PIN (6–12 digits). Leave blank for link-only access.');if(pin===null)return;if(!confirm('Create a new link? Previous link will stop working.'))return;const {data,error}=await client.functions.invoke('view-attendance',{body:{action:'rotate',site:scope,pin}});if(error||!data?.token){alert('Unable to create link');return}const url=new URL(location.href);url.hash='view='+data.token;const d=$('shareDialog');$('shareUrl').value=url.href;$('shareQR').replaceChildren();d.showModal();try{const QR=await import('https://esm.sh/qrcode@1.5.4');const canvas=document.createElement('canvas');await QR.default.toCanvas(canvas,url.href,{width:220});$('shareQR').append(canvas)}catch{$('shareQR').textContent='QR unavailable; copy the link instead.'}};$('copyShare').onclick=async()=>{try{await navigator.clipboard.writeText($('shareUrl').value)}catch{$('shareUrl').select()}};$('revokeShare').onclick=async()=>{if(!owner()||!siteId||!confirm('Disable current viewer link?'))return;const {error}=await client.functions.invoke('view-attendance',{body:{action:'revoke',site:siteId}});alert(error?'Unable to disable link':'Link disabled')};$('closeShare').onclick=()=>$('shareDialog').close();
+async function openReports(scope,inboxOnly=false){if(!role)return;const d=$('reportCenter');d.showModal();try{const {reports}=await import('../reports.js');await reports(client,$('reportCenterBody'),scope,$('month').value,inboxOnly)}catch(e){$('reportCenterBody').textContent=e.message}}$('ownerReports').onclick=()=>openReports(null);$('siteReports').onclick=()=>{if(editor())openReports(siteId)};$('closeReportCenter').onclick=()=>$('reportCenter').close();
+client.auth.onAuthStateChange((event,session) => {
+  if (accountId && (event === 'SIGNED_OUT' || (session && session.user.id !== accountId))) {
+    stopSync();
+    ++sessionGeneration;
+    ++epoch;
+    role = '';
+    accountId = '';
+    siteId = null;
+    picks.clear();
+    undoStack = [];
+    redoStack = [];
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    clearPublicRegister();
+    $('adminHome').hidden = true;
+    $('ownerConsole').replaceChildren();
+    setTimeout(() => start().catch(() => status('Refresh to reconnect')),0);
+  }
+});
+window.addEventListener('pageshow',()=>{const previous=$('month').value;const current=resetOpeningMonth();if(previous!==current){selected=null;picks.clear();if(!$('app').hidden)load();}});
+start().catch(e=>{console.error('Startup failed',e);$('login').hidden=false;$('loginError').textContent='Dashboard could not load: '+e.message});
+
+
+function refreshMissing(){
+ const panel=$('missingNotice');if(!panel)return;
+ panel.hidden=!editor()||demoMode||busy||loadFailed||loadedMonth!==$('month').value;
+ if(panel.hidden)return;
+ const today = localToday();
+ const missingDates = [];
+ let missing = 0, partial = 0;
+ for (let d = 1; d <= days(); d++) {
+   const day = date(d);
+   if (day >= today) break;
+   let count = 0;
+   for (const g of guards) {
+     if (day < g.joined_on || (g.left_on && day > g.left_on)) continue;
+     const a = rec(g,d);
+     if (!a.day_status && !a.night_status) {missing++; count++;}
+     else if (!a.day_status || !a.night_status) {partial++; count++;}
+   }
+   if (count) missingDates.push([day,count]);
+ }
+ const expanded = panel.querySelector('details')?.open;
+ panel.replaceChildren();
+ if (today.slice(0,7) === $('month').value) {
+   const active = guards.filter(g => g.joined_on <= today && (!g.left_on || g.left_on >= today));
+   for (const [label,key,target] of [['Day','day_status',siteTargets.day_target],['Night','night_status',siteTargets.night_target]]) {
+     const marks = active.map(g => rec(g,Number(today.slice(-2)))[key]);
+     panel.append(el('div',describeShift(label,marks.filter(s => s === 'P').length,marks.filter(s => !s).length,target)));
+   }
+ }
+ const details = el('details','');
+ details.open = !!expanded;
+ details.append(el('summary',missing+' unmarked guard-days · '+partial+' partially marked'));
+ for (const [day,count] of missingDates) {
+   const button = el('button',day+' · '+count+' to review');
+   button.disabled = locked;
+   button.onclick = () => openDaily(day);
+   details.append(button);
+ }
+ const inbox = el('button','Correction inbox');
+ inbox.onclick = () => openReports(siteId,true);
+ panel.append(details,inbox);
+}
+let feedbackTimer;
+function savedFeedback(){const n=$('saveFeedback');if(!n)return;n.hidden=false;n.textContent='✓ Attendance saved';clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{n.hidden=true},2500)}
+function safeRefresh(){if(!busy&&!publicPending&&!demoMode&&!picks.size&&!document.hidden&&$('login').hidden&&$('adminHome').hidden&&!document.querySelector('dialog[open]'))load({background:true})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)safeRefresh()});
+window.addEventListener('online',safeRefresh);
+
+function registerDays(ds){const control=$('weekView');let w=Number(control?.value||0);if(w&&((w-1)*7>=ds)){w=0;if(control)control.value='0';}return Array.from({length:ds},(_,i)=>i+1).filter(d=>!w||Math.ceil(d/7)===w)}
+function matchesRegister(g){if(!g.name.toLowerCase().includes($('search').value.toLowerCase()))return false;const f=$('attendanceFilter')?.value||'all';if(f==='all')return true;return registerDays(days()).some(d=>{const day=date(d),a=rec(g,d);if(day<g.joined_on||(g.left_on&&day>g.left_on))return false;return f==='ot'?a.day_status==='P'&&a.night_status==='P':f==='present'?a.day_status==='P'||a.night_status==='P':f==='absent'?a.day_status==='A'||a.night_status==='A':day<localToday()&&!a.day_status&&!a.night_status})}
+$('weekView')?.addEventListener('change',()=>{render();$('grid').scrollLeft=0});
+$('attendanceFilter')?.addEventListener('change',render);
+
+$('shareWhatsApp')?.addEventListener('click',()=>{if(!personal)return;const {g,month,n,o,t,demo}=personal;const message=(demo?'SAMPLE DATA\n':'')+'MJ Security Services\n'+g.name+' · '+month+'\nDuty: '+n+' | OT: '+o+' | Total: '+t;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')});
+
+async function downloadPdf(personalOnly) {
+  const chosen = personalOnly ? guards.filter(g => g.id === personal?.g.id) : guards;
+  if (busy || !chosen.length) return;
+  const button = $(personalOnly ? 'personalPdf' : 'registerPdf');
+  const label = button.textContent;
+  const month = $('month').value, scope = siteId || publicSite, sample = demoMode;
+  const snapshot = {month, location:siteLabel || $('viewerTitle').textContent, sample, days:days(), personal:personalOnly,
+    rows:chosen.map(g => ({name:g.name, counts:counts(g),
+      marks:Array.from({length:days()}, (_,i) => ['day','night'].map(s => shiftMark(rec(g,i+1),s) || '–'))}))};
+  button.disabled = true;
+  button.textContent = 'Preparing PDF…';
+  try {
+    const {downloadAttendance} = await import('../attendance-pdf.js');
+    await downloadAttendance(snapshot, () => month === $('month').value && scope === (siteId || publicSite) && sample === demoMode && guards.some(g => g.id === chosen[0].id));
+  } catch {
+    alert('PDF download failed. Try again or use the browser print option.');
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+$('registerPdf').onclick = () => downloadPdf(false);
+$('personalPdf').onclick = () => downloadPdf(true);
+
+$('personalPrint').onclick = () => {
+  if (!personal || !$('report').open) return;
+  document.body.classList.add('printing-personal');
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing-personal'), {once:true});
+  window.print();
+};
+
+const installedVersion = new URL(document.querySelector('script[src*="app.js?"]').src).searchParams.get('v');
+let lastVersionCheck = 0;
+async function checkVersion() {
+  if (document.hidden || Date.now() - lastVersionCheck < 60000) return;
+  lastVersionCheck = Date.now();
+  try {
+    const response = await fetch('../version.json',{cache:'no-store'});
+    if (!response.ok) return;
+    const {version} = await response.json();
+    if (typeof version === 'string' && version !== installedVersion) $('updateNotice').hidden = false;
+  } catch { /* Keep working when the version check is offline. */ }
+}
+function editingInProgress() {
+  return busy || picks.size > 0 || !!document.querySelector('dialog[open]') ||
+    !$('login').hidden || (!$('adminHome').hidden && !!$('ownerConsole').querySelector(':focus, form[data-edited]'));
+}
+$('ownerConsole').addEventListener('input',event => {
+  const form = event.target.closest('form');
+  if (form) form.dataset.edited = 'true';
+});
+$('applyUpdate').onclick = () => {
+  if (editingInProgress()) {
+    $('updateMessage').textContent = 'Finish your current edit or close the open form to update.';
+    return;
+  }
+  location.reload();
+};
+document.addEventListener('visibilitychange',checkVersion);
+setInterval(checkVersion,300000);
+checkVersion();
