@@ -97,3 +97,6 @@ Recovered commit 7460151 from the interrupted Work session. It fixes staging sta
 
 ### User-assisted Location Admin save verification
 User reported saving attendance via a staging Location Admin assigned QA Site A. Read-only hosted staging query verified 13 synthetic attendance rows across both guards, with day/night P marks, and audit INSERT entries attributed to that admin at 2026-11-29 07:14:20 UTC. Live user-assisted Location Admin save verified. Two independent session Realtime delivery, conflict UI and logout remain pending. No production changes.
+
+### Hosted viewer acceptance harness
+User gave a brief affirmative response to the two-browser Realtime question; recorded as user-reported, not independently observed WebSocket evidence. Added tests/staging-viewer.mjs, an opt-in Node test pinned to staging QA Site A, covering anonymous rotation denial, PIN gate, correct PIN, five wrong attempts, lockout, rotation, revocation and logout. It rotates/revokes the QA Site A viewer link, so use only disposable QA links. Requires private QA_EMAIL and QA_PASSWORD for staging owner; never commit credentials. Script not executed against hosted endpoints in this session. Backup activation still requires private runner, destination, key and alert channel. Production unchanged.
