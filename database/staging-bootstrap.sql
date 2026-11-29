@@ -309,3 +309,6 @@ begin
   end loop;
   raise notice 'Catalog gate passed; hosted Auth and WebSocket tests still required.';
 end $$;
+
+-- Catalog parity: production column absent from historical migrations.
+alter table public.locations add column public_attendance boolean not null default false;
