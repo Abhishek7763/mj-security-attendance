@@ -389,7 +389,7 @@ $('personalPrint').onclick = () => {
   window.print();
 };
 
-const installedVersion = new URL(document.querySelector('script[src*="app.js?"]').src).searchParams.get('v');
+const installedVersion = new URL(import.meta.url).searchParams.get('v');
 let lastVersionCheck = 0;
 async function checkVersion() {
   if (document.hidden || Date.now() - lastVersionCheck < 60000) return;
