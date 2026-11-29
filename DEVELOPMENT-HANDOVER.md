@@ -70,3 +70,6 @@ Recovered all 16 historical SQL migrations from production migration metadata an
 
 ### Staging Edge deployment and additional parity
 Compared public indexes (27) and view definitions (1), matching production digests. Found four extra service_role grants on staging daily_totals; revoked them and updated bootstrap in 03b0c5d. Deployed repository manage-admins and view-attendance Edge Functions to staging only; both ACTIVE and deployment SHA256 hashes match production. Preserved existing verify_jwt=false configuration because functions implement their own authorization or public viewer flow. Hosted endpoint/auth tests and isolated frontend/dummy accounts remain pending. No production changes.
+
+### Synthetic staging fixtures
+Created and verified one QA company, QA Site A/B and two synthetic guards per site on staging only. Fixture SQL committed in 20c8e21. Added isolated Node staging Auth smoke script with public publishable key and private environment credentials. Auth accounts not provisioned: available Supabase connector does not expose Auth Admin user creation. Smoke script not executed; actual login, concurrent save and two-browser Realtime remain pending. Provision confirmed QA users via Auth dashboard or trusted Admin API, assign profiles and memberships, then run tests. Never commit passwords or service keys.
