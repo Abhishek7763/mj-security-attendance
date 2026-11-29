@@ -45,3 +45,26 @@ jobs:
               /tmp/mj-tests/bin/python tests/postgres.py
               /tmp/mj-tests/bin/python tests/recovery.py
             '
+  supabase-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/mj-tools" --ignore-scripts --save-exact supabase@3.4.0 @supabase/supabase-js@2.89.0
+      - run: python -m pip install playwright==1.62.0 'psycopg[binary]==3.3.9'
+      - run: python -m playwright install --with-deps chromium
+      - name: Exercise two real sessions in an isolated Supabase stack
+        run: |
+          set -euo pipefail
+          umask 077
+          stack=$(mktemp -d)
+          cli="$RUNNER_TEMP/mj-tools/node_modules/@supabase/cli-linux-x64/bin/supabase"
+          "$cli" init --workdir "$stack" >/dev/null
+          cp -R supabase/functions "$stack/supabase/"
+          # Local status includes ephemeral keys. Keep it outside the checkout and logs.
+          "$cli" start --workdir "$stack" --exclude storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor >"$stack/start.log" 2>&1
+          "$cli" status --workdir "$stack" -o json >"$stack/status.json"
+          MJ_LOCAL_STATUS="$stack/status.json" MJ_LOCAL_SDK="$RUNNER_TEMP/mj-tools/node_modules/@supabase/supabase-js/dist/umd/supabase.js" python tests/supabase-browser.py

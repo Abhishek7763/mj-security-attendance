@@ -36,14 +36,19 @@ def as_admin(db,user):
     c.execute("set statement_timeout='5s'")
     return c
 
+def install_app_schema(root):
+    root.execute((ROOT/'tests/postgres-base.sql').read_text())
+    for name in ['phase1-multilocation','phase1-audit-location','phase5-guards','phase6-viewer','phase7-reports','phase8-integrity','admin-permissions','overtime-direction']:
+        root.execute((ROOT/'database'/f'{name}.sql').read_text())
+    root.execute("create trigger month_guard before insert or update on attendance for each row execute function enforce_month_lock()")
+    root.execute("create trigger attendance_audit after insert or update on attendance for each row execute function private.log_attendance()")
+    for path in sorted((ROOT/'supabase/migrations').glob('*.sql')): root.execute(path.read_text())
+
+
 def exercise(db):
     with connect(db) as root:
-        root.execute((ROOT/'tests/postgres-base.sql').read_text())
-        for name in ['phase1-multilocation','phase1-audit-location','phase5-guards','phase6-viewer','phase7-reports','phase8-integrity','admin-permissions','overtime-direction']:
-            root.execute((ROOT/'database'/f'{name}.sql').read_text())
-        root.execute("create trigger month_guard before insert or update on attendance for each row execute function enforce_month_lock()")
-        root.execute("create trigger attendance_audit after insert or update on attendance for each row execute function private.log_attendance()")
-        for path in sorted((ROOT/'supabase/migrations').glob('*.sql')): root.execute(path.read_text())
+        root.execute((ROOT/'tests/postgres-auth-fixture.sql').read_text())
+        install_app_schema(root)
         a,b,ua,ub,co,ga,gb = (uuid4() for _ in range(7))
         root.execute("insert into companies(id,name) values(%s,'Training')",(co,))
         for site,user,guard in [(a,ua,ga),(b,ub,gb)]:
