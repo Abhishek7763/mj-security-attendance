@@ -19,6 +19,13 @@ def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 
 
+def default_grants(db):
+    # Both stacks must supply identical default privileges before reusing managed defaults.
+    return db.execute("""select pg_get_userbyid(d.defaclrole), n.nspname, d.defaclobjtype,
+        d.defaclacl::text from pg_default_acl d join pg_namespace n on n.oid=d.defaclnamespace
+        where n.nspname in ('public','private') order by 1,2,3""").fetchall()
+
+
 def inventory(db):
     tables = db.execute("""select schemaname,tablename from pg_tables where schemaname='public'
         or (schemaname='auth' and tablename in ('users','identities')) order by 1,2""").fetchall()
@@ -26,6 +33,7 @@ def inventory(db):
     for schema, name in tables:
         q = sql.SQL("select count(*) from {}.{}").format(sql.Identifier(schema),sql.Identifier(name))
         result[schema+'.'+name] = db.execute(q).fetchone()[0]
+    result['default_grants'] = default_grants(db)
     result['auth_user_ids'] = [str(row[0]) for row in db.execute('select id from auth.users order by id')]
     result['attendance_marks'] = db.execute('select day_status,night_status from attendance order by guard_id,duty_date').fetchall()
     return json.loads(json.dumps(result))
@@ -75,21 +83,28 @@ def restore(work, db, settings, env):
               '-e','PGHOST=127.0.0.1','-e','PGPORT=5432',env['MJ_DB_CONTAINER']]
     # Managed Auth already has its foreign keys. The archive TOC may put identities first.
     # Generate the ordered restore, then submit every phase as a single transaction.
-    with tempfile.TemporaryFile(dir=work) as script:
-        # pg_restore's schema filter selects contents but omits the namespace itself.
-        # The synthetic source creates this application namespace as the database owner.
-        script.write(b'CREATE SCHEMA private;\n')
-        script.flush()
-        for selection in [
-            ['--data-only','--schema=auth','--table=users'],
-            ['--data-only','--schema=auth','--table=identities'],
-            ['--schema=public','--schema=private']
-        ]:
-            with dump.open('rb') as stream:
-                run(*client,'pg_restore','--file=-',*selection,stdin=stream,stdout=script,env=env)
-        script.seek(0)
-        run(*client,'psql','-X','--quiet','--single-transaction','--set','ON_ERROR_STOP=1',
-            '--dbname',env['PGDATABASE'],'--file=-',stdin=script,env=env)
+    assert json.loads(json.dumps(default_grants(db))) == proof['tables']['default_grants']
+    # Keep the managed defaults supplied by the matching target. Restore all object ACLs.
+    with dump.open('rb') as stream:
+        toc = run(*client,'pg_restore','--list',stdin=stream,capture_output=True).stdout.splitlines(True)
+    selected = b''.join(line for line in toc if b' DEFAULT ACL ' not in line)
+    container = env['MJ_DB_CONTAINER']
+    archive = run(*client,'mktemp',capture_output=True,text=True).stdout.strip()
+    try:
+        run('docker','cp',str(dump),container+':'+archive)
+        with tempfile.TemporaryFile(dir=work) as script:
+            script.write(b'CREATE SCHEMA private;\n')
+            script.flush()
+            for table in ['users','identities']:
+                run(*client,'pg_restore','--file=-','--data-only','--schema=auth','--table='+table,
+                    archive,stdout=script,env=env)
+            run(*client,'pg_restore','--file=-','--use-list=/dev/stdin','--schema=public',
+                '--schema=private',archive,input=selected,stdout=script,env=env)
+            script.seek(0)
+            run(*client,'psql','-X','--quiet','--single-transaction','--set','ON_ERROR_STOP=1',
+                '--dbname',env['PGDATABASE'],'--file=-',stdin=script,env=env)
+    finally:
+        run(*client,'rm','--',archive)
     assert proof['tables'] == inventory(db)
     assert db.execute("select has_function_privilege('anon','save_attendance_changes(uuid,jsonb)','execute')").fetchone() == (False,)
     db.execute("notify pgrst, 'reload schema'")

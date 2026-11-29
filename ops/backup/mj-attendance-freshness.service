@@ -1,0 +1,14 @@
+[Unit]
+Description=Check age of the most recent completed attendance backup
+Wants=network-online.target
+After=network-online.target
+OnFailure=mj-attendance-backup-alert.service
+
+[Service]
+Type=oneshot
+User=mj-backup
+EnvironmentFile=/etc/mj-attendance/monitor.env
+ExecStart=/usr/bin/python3 /opt/mj-attendance/ops/backup/check-freshness.py
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict

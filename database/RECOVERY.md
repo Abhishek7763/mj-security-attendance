@@ -25,3 +25,15 @@ Run the backup job on a private Linux runner. The public repository contains onl
 5. Record elapsed time, checks, exceptions and incident owner. Treat failed or partial sets as unusable. For production recovery, obtain explicit approval and a separate cutover plan. The legacy business snapshot and reset flow is separate from disaster recovery.
 
 Provider references are the Supabase [backup documentation](https://supabase.com/docs/guides/platform/backups) and [project migration guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+
+## Independent missed-backup check
+
+Install `ops/backup/check-freshness.py`, the freshness service/timer and the alert service on a monitoring host that stays up when the backup runner is offline. Give its service account read-only access to the encrypted backup prefix. Set `MJ_BACKUP_REMOTE` and `RCLONE_CONFIG` in its private `/etc/mj-attendance/monitor.env`, and configure the operator's HTTPS failure receiver in its private alert configuration. The hourly job requires a COMPLETE marker with matching set ID from the previous 26 hours. Rclone errors also fail the check. Allow up to one additional hour for the hourly check to run.
+
+Exercise the check with a separate QA prefix. Verify a current complete set succeeds, then point the monitor at an empty QA prefix and confirm that the operator receives the alert. Restore the monitored prefix and confirm it is healthy. A rehearsal against a loopback HTTP receiver verifies the delivery command only. Record live receipt and marker age privately before declaring monitoring operational.
+
+## Auth restoration order
+
+For an independently initialized Supabase target, verify it is empty and matches the provider and database versions. Inspect the archive and pre-create any missing application namespaces with their reviewed owner and grants. Schema filtering can omit the namespace definition itself. Restore Auth users before identities that reference them, then the dependent application schemas and data. Generate the ordered restore in private scratch space and execute it in one transaction with stop-on-error and normal foreign-key enforcement. Perform a fresh password sign-in and compare the restored user's ID and location access to the source snapshot.
+
+For hosted recovery, inventory other active Auth factors, providers and Storage before choosing the restore scope. Record source and target identifiers, backup set, duration, data reconciliation, viewer-link/PIN reissue if required, access checks, and private alert receipt. Keep decryption identities, raw dumps, PINs, viewer links and account credentials out of the public test report.

@@ -145,6 +145,11 @@ def main():
             page.route("**/version.json",lambda r:r.fulfill(json={"version":"fixture-update"}))
             page.goto(f"http://127.0.0.1:{httpd.server_port}/")
             run(page)
+            page.goto(f"http://127.0.0.1:{httpd.server_port}/staging/")
+            expect(page.get_by_text("STAGING — TEST DATA ONLY")).to_be_visible()
+            expect(page.locator("#status")).to_contain_text("Attendance updated")
+            # This handler is installed after the module reads its version.
+            expect(page.locator("#updateNotice")).to_be_visible()
             assert not errors, errors
             browser.close()
             print("Chromium regression passed at 320, 360, 390, 430 and 1280px with synthetic public and admin data.")

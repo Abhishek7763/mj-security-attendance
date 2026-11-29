@@ -10,6 +10,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
+      - run: node tests/staging-isolation.mjs
       - run: node tests/attendance.mjs
       - run: node tests/edge.mjs
 
@@ -52,6 +53,7 @@ jobs:
               export PATH="/usr/lib/postgresql/17/bin:$PATH"
               /tmp/mj-tests/bin/python tests/postgres.py
               /tmp/mj-tests/bin/python tests/recovery.py
+              /tmp/mj-tests/bin/python tests/backup-monitor.py
             '
   supabase-browser:
     runs-on: ubuntu-latest
@@ -76,13 +78,25 @@ jobs:
           "$cli" init --workdir "$stack" >/dev/null
           cp -R supabase/functions "$stack/supabase/"
           # Local status includes ephemeral keys. Keep it outside the checkout and logs.
-          "$cli" start --workdir "$stack" --exclude storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor >"$stack/start.log" 2>&1
+          start_stack() {
+            local directory="$1" excluded="$2"
+            for attempt in 1 2; do
+              if "$cli" start --workdir "$directory" --exclude "$excluded" >"$directory/start.log" 2>&1; then return 0; fi
+              echo "Supabase stack startup failed on attempt $attempt"
+              if grep -Eiq 'rate.limit|toomanyrequests|429' "$directory/start.log"; then echo "Image registry rate limit observed"; fi
+              if grep -Eiq 'disk space|no space left' "$directory/start.log"; then echo "Insufficient runner disk space"; fi
+              if grep -Eiq 'timeout|timed out|connection reset' "$directory/start.log"; then echo "Network or startup timeout observed"; fi
+              if [ "$attempt" = 1 ]; then sleep 8; fi
+            done
+            return 1
+          }
+          start_stack "$stack" storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
           "$cli" status --workdir "$stack" -o json >"$stack/status.json"
           MJ_LOCAL_STATUS="$stack/status.json" MJ_LOCAL_SDK="$RUNNER_TEMP/mj-tools/node_modules/@supabase/supabase-js/dist/umd/supabase.js" python tests/supabase-browser.py
           MJ_LOCAL_STATUS="$stack/status.json" python tests/supabase-recovery.py backup
           "$cli" stop --workdir "$stack" >/dev/null 2>&1
           restore_stack=$(mktemp -d)
           "$cli" init --workdir "$restore_stack" >/dev/null
-          "$cli" start --workdir "$restore_stack" --exclude realtime,edge-runtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor >"$restore_stack/start.log" 2>&1
+          start_stack "$restore_stack" realtime,edge-runtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
           "$cli" status --workdir "$restore_stack" -o json >"$restore_stack/status.json"
           MJ_LOCAL_STATUS="$restore_stack/status.json" python tests/supabase-recovery.py restore
