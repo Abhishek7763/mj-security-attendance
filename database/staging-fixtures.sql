@@ -1,0 +1,4 @@
+-- Synthetic fixtures ONLY. Run against staging project jjkqvamllflsbfjjpjnm, never production.
+insert into public.companies(name) select 'STAGING QA Company' where not exists(select 1 from public.companies where name='STAGING QA Company');
+insert into public.locations(company_id,name,day_target,night_target) select c.id,v.name,2,1 from public.companies c cross join (values ('QA Site A'),('QA Site B')) v(name) where c.name='STAGING QA Company' on conflict(company_id,name) do nothing;
+insert into public.guards(name,rank,location_id,joined_on) select v.name,'QA Guard',l.id,current_date-30 from public.locations l cross join (values ('Synthetic Guard 1'),('Synthetic Guard 2')) v(name) where l.name in ('QA Site A','QA Site B') and not exists(select 1 from public.guards g where g.location_id=l.id and g.name=v.name);
