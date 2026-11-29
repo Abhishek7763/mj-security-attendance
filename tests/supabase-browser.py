@@ -106,6 +106,9 @@ def main():
     if urlsplit(api).hostname != '127.0.0.1' or urlsplit(dsn).hostname != '127.0.0.1':
         raise RuntimeError('This test requires an isolated loopback Supabase stack')
     password = secrets.token_urlsafe(28)
+    if proof := os.environ.get('MJ_REHEARSAL_PASSWORD'):
+        Path(proof).write_text(password)
+        Path(proof).chmod(0o600)
     sdk = Path(os.environ['MJ_LOCAL_SDK']).read_text()+'\nexport const createClient = supabase.createClient;\n'
     with psycopg.connect(dsn,autocommit=True) as db:
         shared = seed(db,api,settings['SERVICE_ROLE_KEY'],password)

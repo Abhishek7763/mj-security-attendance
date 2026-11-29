@@ -31,6 +31,14 @@ jobs:
         ports:
           - 127.0.0.1:55471:5432
         options: --health-cmd "pg_isready -U training -d postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+      recovery:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_USER: recovery_operator
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:55472:5432
+        options: --health-cmd "pg_isready -U recovery_operator -d postgres" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Run database and recovery tests with matching PostgreSQL clients
@@ -56,11 +64,14 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/mj-tools" --ignore-scripts --save-exact supabase@3.4.0 @supabase/supabase-js@2.89.0
       - run: python -m pip install playwright==1.62.0 'psycopg[binary]==3.3.9'
       - run: python -m playwright install --with-deps chromium
-      - name: Exercise two real sessions in an isolated Supabase stack
+      - run: sudo apt-get update -qq && sudo apt-get install -y age rclone
+      - name: Exercise two real sessions and restore to a separate Supabase stack
         run: |
           set -euo pipefail
           umask 077
           stack=$(mktemp -d)
+          export MJ_REHEARSAL_DIR=$(mktemp -d)
+          export MJ_REHEARSAL_PASSWORD="$MJ_REHEARSAL_DIR/test-password"
           cli="$RUNNER_TEMP/mj-tools/node_modules/@supabase/cli-linux-x64/bin/supabase"
           "$cli" init --workdir "$stack" >/dev/null
           cp -R supabase/functions "$stack/supabase/"
@@ -68,3 +79,10 @@ jobs:
           "$cli" start --workdir "$stack" --exclude storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor >"$stack/start.log" 2>&1
           "$cli" status --workdir "$stack" -o json >"$stack/status.json"
           MJ_LOCAL_STATUS="$stack/status.json" MJ_LOCAL_SDK="$RUNNER_TEMP/mj-tools/node_modules/@supabase/supabase-js/dist/umd/supabase.js" python tests/supabase-browser.py
+          MJ_LOCAL_STATUS="$stack/status.json" python tests/supabase-recovery.py backup
+          "$cli" stop --workdir "$stack" >/dev/null 2>&1
+          restore_stack=$(mktemp -d)
+          "$cli" init --workdir "$restore_stack" >/dev/null
+          "$cli" start --workdir "$restore_stack" --exclude realtime,edge-runtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor >"$restore_stack/start.log" 2>&1
+          "$cli" status --workdir "$restore_stack" -o json >"$restore_stack/status.json"
+          MJ_LOCAL_STATUS="$restore_stack/status.json" python tests/supabase-recovery.py restore
