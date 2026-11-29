@@ -94,3 +94,6 @@ Recovered commit 7460151 from the interrupted Work session. It fixes staging sta
 
 ### User-assisted hosted browser verification
 29 November 2026, 12:31 IST: user confirmed staging Super Admin login and supplied a mobile browser screenshot showing STAGING — TEST DATA ONLY, three active location admins and QA Site A/B. This is user-assisted live deployment and Super Admin dashboard evidence, not automated authentication, logout or Realtime verification. Next test a synthetic attendance save at QA Site A, then independent Location Admin sessions. No production changes.
+
+### User-assisted Location Admin save verification
+User reported saving attendance via a staging Location Admin assigned QA Site A. Read-only hosted staging query verified 13 synthetic attendance rows across both guards, with day/night P marks, and audit INSERT entries attributed to that admin at 2026-11-29 07:14:20 UTC. Live user-assisted Location Admin save verified. Two independent session Realtime delivery, conflict UI and logout remain pending. No production changes.
