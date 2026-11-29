@@ -1,10 +1,5 @@
--- Minimal pre-handover schema used only in a new, disposable test database.
-create schema auth;
+-- Application baseline before the handover migrations, for disposable test databases only.
 create schema private;
-create function auth.uid() returns uuid language sql stable as
-$$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-grant usage on schema auth to authenticated,anon,service_role;
-create table auth.users(id uuid primary key);
 create table profiles(id uuid primary key references auth.users, role text check(role in ('owner','guard','supervisor')),active boolean default true);
 create table guards(id uuid primary key default gen_random_uuid(),name text not null,rank text,joined_on date not null,left_on date);
 create table attendance(guard_id uuid references guards,duty_date date not null,day_status text check(day_status in ('P','A')),night_status text check(night_status in ('P','A')),primary key(guard_id,duty_date));
