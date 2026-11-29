@@ -82,3 +82,6 @@ Added staging/index.html and staging/app.js with staging-only Supabase URL and p
 
 ### Deployment verification attempt
 GitHub combined status for 79bcec6 reports Vercel success. Direct Pages URL retrieval failed in available web access; no HTTP status established. Repository inspection confirms distinct staging/production project references and staging-prefixed preferences. Added tests/staging-isolation.mjs for automated asset and config regression checks; Node execution not performed in this turn. Browser authentication and two-session Realtime still require interactive browser and private credentials. Production unchanged.
+
+### Hosted correction, lock and transfer acceptance
+On staging only, executed a rollback-only transaction under authenticated Super Admin JWT-subject simulation. Inserted a synthetic correction and resolved it; verified resolved status. Locked current month and verified attendance insert rejected with expected lock error. Transferred a synthetic guard to QA Site B effective tomorrow and verified preserved employee code and prior assignment end date. All assertions passed. Browser connector returned originating browser context required; actual password login, Pages deployment, Node isolation script and two-browser WebSocket tests remain unverified. No production changes.
