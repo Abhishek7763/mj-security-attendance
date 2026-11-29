@@ -91,3 +91,6 @@ Staging rollback-only SQL verified five incorrect PIN attempts trigger lockout, 
 
 ### Work-session checkpoint
 Recovered commit 7460151 from the interrupted Work session. It fixes staging startup version detection using import.meta.url, versions the staging entrypoint, adds staging isolation to CI, and extends browser tests. GitHub combined status reports Vercel success for this commit. Actual hosted authenticated sessions and backup activation remain unverified; do not repeat startup implementation. Next bounded task: hosted login and Realtime using two privately authenticated staging sessions, then record evidence before proceeding to backup. No production source changes in this checkpoint.
+
+### User-assisted hosted browser verification
+29 November 2026, 12:31 IST: user confirmed staging Super Admin login and supplied a mobile browser screenshot showing STAGING — TEST DATA ONLY, three active location admins and QA Site A/B. This is user-assisted live deployment and Super Admin dashboard evidence, not automated authentication, logout or Realtime verification. Next test a synthetic attendance save at QA Site A, then independent Location Admin sessions. No production changes.
