@@ -16,6 +16,17 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def run(page):
     p = page.locator
     expect(p("#status")).to_contain_text("Attendance updated")
+    assert page.evaluate("fixture.channels.length") == 0
+    current = page.evaluate("new Date().toLocaleDateString('sv-SE').slice(0,7)")
+    previous = "2027-02" if current != "2027-02" else "2027-01"
+    expect(p("#month")).to_have_value(current)
+    p("#month").fill(previous)
+    expect(p("#grid th[data-date]").first).to_have_attribute("data-date",previous+"-01")
+    page.evaluate("value => localStorage.setItem('mj-month',value)",previous)
+    page.reload()
+    expect(p("#month")).to_have_value(current)
+    expect(p("#status")).to_contain_text("Attendance updated")
+    assert page.evaluate("localStorage.getItem('mj-month')") is None
     for width in [320,360,390,430,1280]:
         page.set_viewport_size({"width": width, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"overflow at {width}"
@@ -62,6 +73,8 @@ def run(page):
     p("#signIn").click()
     p("#adminSites button").first.click()
     expect(p("#status")).to_contain_text("Attendance updated")
+    assert page.evaluate("fixture.channels.map(c=>c.filters.map(f=>f.filter))") == [["location_id=eq.A"] * 4]
+    assert page.evaluate("fixture.channels[0].filters.map(f=>f.event)") == ["INSERT","UPDATE","INSERT","UPDATE"]
     p("#dailyEntry").click()
     p("#dailyRows .daily-choice").first.click()
     before = page.evaluate("fixture.reads")
@@ -112,6 +125,9 @@ def run(page):
     p("#password").fill("synthetic-only")
     p("#signIn").click()
     expect(p("#siteName")).to_contain_text("Site B")
+    assert page.evaluate("fixture.channels.map(c=>c.filters.map(f=>f.filter))") == [["location_id=eq.B"] * 4]
+    p("#backSites").click()
+    assert page.evaluate("fixture.channels.length") == 0
     page.emulate_media(reduced_motion="reduce")
     assert page.locator(".register-skeleton i").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
     assert page.locator(".loading-ring").evaluate("e=>getComputedStyle(e,'::before').animationName") == "none"

@@ -1,0 +1,11 @@
+[Unit]
+Description=Notify the private backup failure monitor
+
+[Service]
+Type=oneshot
+User=mj-backup
+EnvironmentFile=/etc/mj-attendance/alert.env
+ExecStart=/bin/sh -ec 'curl --config "$MJ_ALERT_CURL_CONFIG" --fail --silent --show-error --retry 3 --max-time 20 --data "Attendance backup failed. Inspect the private runner journal." --output /dev/null'
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
