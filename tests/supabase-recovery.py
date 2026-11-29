@@ -76,6 +76,10 @@ def restore(work, db, settings, env):
     # Managed Auth already has its foreign keys. The archive TOC may put identities first.
     # Generate the ordered restore, then submit every phase as a single transaction.
     with tempfile.TemporaryFile(dir=work) as script:
+        # pg_restore's schema filter selects contents but omits the namespace itself.
+        # The synthetic source creates this application namespace as the database owner.
+        script.write(b'CREATE SCHEMA private;\n')
+        script.flush()
         for selection in [
             ['--data-only','--schema=auth','--table=users'],
             ['--data-only','--schema=auth','--table=identities'],
