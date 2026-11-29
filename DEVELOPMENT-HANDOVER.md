@@ -64,3 +64,6 @@ The initial integration CI run 46206056075 passed the PostgreSQL tests but could
 
 ### Hosted catalog acceptance gate
 Commit 0abe892 adds database/staging-acceptance.sql. Executed the read-only gate against production: passed without SQL error. Executed against empty staging: correctly rejected missing attendance table (P0001). This verifies positive and negative catalog checks, not hosted user sessions. Next implement the schema-only bootstrap; do not treat the local mock Auth fixture as a hosted migration. No production rows accessed or modified.
+
+### Hosted staging bootstrap completed
+Recovered all 16 historical SQL migrations from production migration metadata and applied them as one staging-only migration with the catalog gate. Commit 9141fcd contains the bootstrap. Catalog comparison found one undocumented production column, locations.public_attendance boolean not null default false; added to staging and bootstrap in 6cb1eea. Matching definition digests: 65 columns, 41 constraints, 13 functions, 25 policies, 5 triggers. Staging acceptance gate passed again. No production business rows copied or modified. Next: verify remaining indexes/grants/view definitions, deploy staging Edge Functions, configure isolated test frontend and synthetic Auth accounts, run hosted two-session tests. Backup activation and stable release remain pending.
