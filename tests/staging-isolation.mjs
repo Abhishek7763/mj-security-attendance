@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const root=await readFile(new URL('../app.js',import.meta.url),'utf8');
+const stage=await readFile(new URL('../staging/app.js',import.meta.url),'utf8');
+const html=await readFile(new URL('../staging/index.html',import.meta.url),'utf8');
+assert.match(root,/crynwkavvdkjlafpssvh\.supabase\.co/);
+assert.doesNotMatch(root,/jjkqvamllflsbfjjpjnm/);
+assert.match(stage,/jjkqvamllflsbfjjpjnm\.supabase\.co/);
+assert.doesNotMatch(stage,/crynwkavvdkjlafpssvh/);
+assert.doesNotMatch(stage,/serviceWorker\.register/);
+assert.match(html,/STAGING — TEST DATA ONLY/);
+for(const match of html.matchAll(/(?:src|href)="(\.\.?\/[^"?#]+)/g)) await readFile(new URL('../staging/'+match[1],import.meta.url));
+console.log('Staging isolation and HTML asset checks passed');
