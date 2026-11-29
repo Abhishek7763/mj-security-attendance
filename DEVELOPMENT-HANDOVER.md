@@ -1,21 +1,27 @@
-# MJ Security Attendance — development handover (v20)
-## Context
-Frontend: index.html, dashboard.css, app.js, owner.js, guards.js, reports.js. Hosting: https://mj-security-attendance.vercel.app/ and https://abhishek7763.github.io/mj-security-attendance/. Both use the same Supabase backend. Repository is public: never commit credentials or private attendance exports.
-Preserve Excel-style register, original rotating logo, English UI, existing data and roles. Day/Night each 12h; one P = one duty, both P = one duty + one OT; ot_shift identifies OT direction. Blank is unmarked, not absent.
-## Implemented in source
-Monthly and weekly register, duty summary, sticky names, search and attendance filters, personal calendar and remembered guard, WhatsApp share, browser A4 landscape print with page totals, loading ring and microanimations, save feedback, past missing/partial count, current-day admin Day/Night/unmarked overview, 30-second polling and reconnect/visibility refresh. v20 fixes short-month weekly selection and WhatsApp line breaks. GitHub Actions attendance regression workflow exists.
-## Verification limits
-Syntax and attendance calculation checks previously passed; v20 five date-range checks passed. Live browser, print rendering, GitHub Actions successful run, both hosting deployments, full history audit and cross-site authorization tests not verified. No stable tag. No database writes in v20.
-## Remaining work in order
-1. Verify both hosts serve v20; mobile 320–430px, desktop, dark mode, weekly/summary/Today, filters, login, bulk/undo and WhatsApp. Fix regressions first. Check public refresh race and stale data on month change.
-2. Direct A4 landscape PDF and personal A4 portrait PDF: use pinned audited PDF library, embedded font/logo, repeat headers, page totals, no clipping; browser print fallback. Test 28/29/30/31 days, long names and multiple pages.
-3. Admin dashboard: add configured day_target/night_target comparison for selected location, only show shortage if target set; distinguish pending marks from actual shortage. Add actionable missing-date list and correction inbox link. Personal dashboard: improve remembered-name shortcut, no forced redirect on shared devices.
-4. Remember last location per authenticated account, validate against current authorized locations before reuse; no privilege bypass. Add skeleton and statistics animations with reduced motion. App update notice using version manifest, never reload during edits.
-5. Realtime: verify Supabase publication and RLS in staging; subscribe authenticated users only to authorized site, debounce, unsubscribe on logout/site switch, keep polling fallback. Public viewers use scoped endpoint polling, never grant anon table access. Add atomic optimistic concurrency protection and test conflicting writes.
-6. Backup: choose private encrypted external destination, restricted credentials and retention; full backup includes Auth and viewer links as appropriate, unlike existing business snapshot. Schedule daily, alert failures, restore to separate staging project, verify counts and relationships. Never store data in public GitHub or public artifacts. Do not reset production.
-7. Security/performance: inspect full git history/all branches for secrets, rotate any exposed secret, review RLS and Edge authorization, test two admins across locations, verify month lock, rate limits, dependency pinning, query indexes, CI results. Use staging fixtures. Only then tag v1.0.0 stable.
-## Next chat instruction
-Read this file and current source before editing. Continue from first incomplete item, avoid duplicating existing features, push incremental tested changes, report actual results and blockers. Do not assume deployment or browser tests succeeded.
+# MJ Security Attendance — development handover
+
+## Current state, 29 November 2026
+
+The Excel-style register, original loading ring, English UI and both hosting base paths remain. Each shift is 12 hours. One present shift earns one duty. Two present shifts earn one duty and one OT, with direction stored in ot_shift. Blank shifts remain unmarked.
+
+| Phase | Implementation and evidence | Commit |
+| --- | --- | --- |
+| 1 | Public scope switching, delayed responses, reconnect and draft protection. Synthetic Chromium exercised 320/360/390/430/1280px, register controls, login UI and bulk undo/redo. | aabc352 |
+| 2 | Eight actual landscape register and portrait personal PDFs passed structural and page-boundary checks. | bd847ac |
+| 3 | Configured shift targets, pending marks, actionable missing dates, saved-name shortcuts and corrections. Six manpower cases and the browser correction flow passed. | 6fb762a |
+| 4 | Per-account location selection, update notification, reduced motion and edit protection. Latest main also resets the register to the user's current local calendar month. The integrated browser suite checks reopening with a stale saved month and selecting another month manually. | 7e4a24d, 0997bde |
+| 5 | Location-scoped INSERT/UPDATE subscriptions on attendance and locks, polling fallback and invoker-rights atomic saves. The database suite tested two independent connections and conflicting writes. Hosted authenticated WebSocket delivery is an open gate. | 1d8f9bf |
+| 6 | Encrypted backup runner, schedule and alert unit. A separate local PostgreSQL database passed the synthetic restore rehearsal. Off-site operation and hosted recovery need the inputs below. | ac9e664 |
+| 7 | Full reachable branch-history scan, Edge authorization tests, live catalog verification, dependency audit, performance measurement and two supporting FK indexes. Remaining gates are listed below. | See the integration commit in Git history |
+
+## Continue from these release gates
+
+1. Use a separate Supabase staging project with synthetic owner and location-admin accounts. Run end-to-end Auth and WebSocket tests with two browsers. Exercise actual save, undo, logout, revoked assignment, reassignment, month lock, guard import/transfer, viewer PIN/link rotation and correction review. Keep production data and credentials out of test fixtures.
+2. Configure the private backup runner, encrypted destination, independently held recovery key and private failure recipient. Verify retention and missed-run monitoring, deliver a test alert, and rehearse recovery of Auth, settings, viewer links and application data in hosted staging. See database/RECOVERY.md.
+3. Complete the Auth compromised-password setting and gateway rate-limit review with the project owner. The deployed viewer PIN database lockout passed on synthetic fixtures. See database/STABLE-RELEASE-AUDIT.md.
+4. Verify both live origins against the final revision and inspect the exact main Actions run. Keep v1.0.0 pending until every mandatory gate passes.
+
+Production received only the additive invoker-rights save function (migration 20261128130516) and two indexes (20261128131204). Both indexes were valid on 29 November. App development and verification used synthetic writes. No live business or Auth rows were written or exported by this work.
 
 ## Development branch verification, 28 November 2026
 Base main a4271e4. Phase 1 changes clear previous public scope immediately, reject superseded results, preserve same-scope rows only on transport failure, and funnel reconnect, polling and database notifications through the edit guard. Removed an obsolete inline mobile footer override. The original rotating ring and Excel register remain.
