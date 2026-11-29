@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 from urllib.parse import urlsplit, unquote
 from urllib.request import Request, urlopen
@@ -70,14 +71,21 @@ def restore(work, db, settings, env):
         run('age','-d','-i',work/'recovery-key',folder/'database.dump.age',stdout=output)
     # The new Supabase stack supplies supported managed Auth schemas and roles.
     # Restore sign-in identities then the application's full schema, data and ACLs.
-    for selection in [
-        ['--data-only','--schema=auth','--table=users','--table=identities'],
-        ['--schema=public','--schema=private']
-    ]:
-        with dump.open('rb') as stream:
-            run('docker','exec','-i','-e','PGUSER','-e','PGDATABASE','-e','PGPASSWORD','-e','PGHOST=127.0.0.1','-e','PGPORT=5432',
-                env['MJ_DB_CONTAINER'],'pg_restore','--single-transaction','--exit-on-error','-d',env['PGDATABASE'],*selection,
-                stdin=stream,env=env)
+    client = ['docker','exec','-i','-e','PGUSER','-e','PGDATABASE','-e','PGPASSWORD',
+              '-e','PGHOST=127.0.0.1','-e','PGPORT=5432',env['MJ_DB_CONTAINER']]
+    # Managed Auth already has its foreign keys. The archive TOC may put identities first.
+    # Generate the ordered restore, then submit every phase as a single transaction.
+    with tempfile.TemporaryFile(dir=work) as script:
+        for selection in [
+            ['--data-only','--schema=auth','--table=users'],
+            ['--data-only','--schema=auth','--table=identities'],
+            ['--schema=public','--schema=private']
+        ]:
+            with dump.open('rb') as stream:
+                run(*client,'pg_restore','--file=-',*selection,stdin=stream,stdout=script,env=env)
+        script.seek(0)
+        run(*client,'psql','-X','--quiet','--single-transaction','--set','ON_ERROR_STOP=1',
+            '--dbname',env['PGDATABASE'],'--file=-',stdin=script,env=env)
     assert proof['tables'] == inventory(db)
     assert db.execute("select has_function_privilege('anon','save_attendance_changes(uuid,jsonb)','execute')").fetchone() == (False,)
     db.execute("notify pgrst, 'reload schema'")
