@@ -26,6 +26,26 @@ def default_grants(db):
         where n.nspname in ('public','private') order by 1,2,3""").fetchall()
 
 
+def client_grants(db):
+    # Get PostgreSQL-quoted object identities and direct grants, including implicit PUBLIC grants.
+    return db.execute("""with objects as (
+        select format('%s %I.%I',case when c.relkind='S' then 'SEQUENCE' else 'TABLE' end,
+            n.nspname,c.relname) as obj, coalesce(c.relacl,acldefault(
+            case when c.relkind='S' then 's'::"char" else 'r'::"char" end,c.relowner)) as acl
+        from pg_class c join pg_namespace n on n.oid=c.relnamespace
+        where c.relkind in ('r','p','v','m','S') and n.nspname in ('public','private')
+        union all
+        select format('FUNCTION %I.%I(%s)',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)),
+            coalesce(p.proacl,acldefault('f',p.proowner))
+        from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+        where p.prokind='f' and n.nspname in ('public','private'))
+        select o.obj, g.role_name, a.privilege_type, a.is_grantable from objects o cross join
+        (select 0::oid as id, 'PUBLIC' as role_name union all select oid,rolname::text from pg_roles
+         where rolname in ('anon','authenticated','service_role')) g
+        left join lateral aclexplode(o.acl) a on a.grantee=g.id
+        order by 1,2,3,4""").fetchall()
+
+
 def inventory(db):
     tables = db.execute("""select schemaname,tablename from pg_tables where schemaname='public'
         or (schemaname='auth' and tablename in ('users','identities')) order by 1,2""").fetchall()
@@ -33,6 +53,7 @@ def inventory(db):
     for schema, name in tables:
         q = sql.SQL("select count(*) from {}.{}").format(sql.Identifier(schema),sql.Identifier(name))
         result[schema+'.'+name] = db.execute(q).fetchone()[0]
+    result['client_grants'] = client_grants(db)
     result['default_grants'] = default_grants(db)
     result['auth_user_ids'] = [str(row[0]) for row in db.execute('select id from auth.users order by id')]
     result['attendance_marks'] = db.execute('select day_status,night_status from attendance order by guard_id,duty_date').fetchall()
@@ -100,6 +121,17 @@ def restore(work, db, settings, env):
                     archive,stdout=script,env=env)
             run(*client,'pg_restore','--file=-','--use-list=/dev/stdin','--schema=public',
                 '--schema=private',archive,input=selected,stdout=script,env=env)
+            # The target can grant anon EXECUTE as each function is created. pg_restore's
+            # ACL deltas assume PostgreSQL defaults. Reconcile the four API principals
+            # to the source snapshot before committing, then compare the whole matrix.
+            reset = set()
+            for obj, role, privilege, grantable in proof['tables']['client_grants']:
+                if (obj, role) not in reset:
+                    script.write(f'REVOKE ALL ON {obj} FROM {role};\n'.encode())
+                    reset.add((obj, role))
+                if privilege:
+                    option = ' WITH GRANT OPTION' if grantable else ''
+                    script.write(f'GRANT {privilege} ON {obj} TO {role}{option};\n'.encode())
             script.seek(0)
             run(*client,'psql','-X','--quiet','--single-transaction','--set','ON_ERROR_STOP=1',
                 '--dbname',env['PGDATABASE'],'--file=-',stdin=script,env=env)
