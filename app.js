@@ -472,3 +472,8 @@ $('viewerPrev').onclick=()=>moveMonth(-1);$('viewerNext').onclick=()=>moveMonth(
 for(const [id,delta] of [['viewerZoomOut',-10],['viewerZoomIn',10]])$(id).onclick=()=>{const z=$('zoom');z.value=Math.max(Number(z.min),Math.min(Number(z.max),Number(z.value)+delta));z.oninput()};
 
 $('viewerZoomSlider').oninput=()=>{const z=$('zoom');z.value=$('viewerZoomSlider').value;z.oninput()};
+
+$('viewerFit').onclick=()=>{const z=$('zoom');z.value=String(Math.max(40,Math.min(100,Math.round(innerWidth/480*100/5)*5)));z.oninput()};
+function exitViewerFocus(){document.body.classList.remove('viewer-focus');$('viewerFocus').setAttribute('aria-pressed','false')}
+$('viewerFocus').onclick=()=>{const active=document.body.classList.toggle('viewer-focus');$('viewerFocus').setAttribute('aria-pressed',String(active))};
+const focusExit=document.createElement('button');focusExit.type='button';focusExit.id='viewerFocusExit';focusExit.textContent='Exit focus';focusExit.onclick=exitViewerFocus;document.body.append(focusExit);document.addEventListener('keydown',e=>{if(e.key==='Escape')exitViewerFocus()});
