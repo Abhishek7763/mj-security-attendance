@@ -73,14 +73,23 @@ function registerTables(rows,days){
  return {pageBreak:i?'before':undefined,stack:[{text:'GUARD ATTENDANCE  |  '+group.length+' records',alignment:'left',bold:true,fontSize:9,margin:[0,0,0,5]},{layout:{...layout,paddingTop:()=>1.5,paddingBottom:()=>1.5},table:{headerRows:1,dontBreakRows:true,widths:[100,14,...dates.map(()=>'*'),19,17,21],body}}]}});
 }
 function personalTable(row,month){
- const name=fitName(row.name,450,17);name.cell.fontSize=17;name.cell.bold=true;
- const metrics=['Duty','Overtime','Total shifts','Hours'].map((label,i)=>({width:'*',...metricCard(label,[...row.counts,row.counts[2]*12][i],['#166534','#92400e',navy,'#334155'][i],['#e8f5eb','#fff1cf','#e8effa','#f1f5f9'][i])}));
- const body=[['Date','Day shift','Night shift','Duty','OT','Hours'].map(headCell)];
- for(const [i,marks] of row.marks.entries()){const worked=marks.filter(x=>x==='P'||x==='O').length;const d=new Date(month+'-'+String(i+1).padStart(2,'0')+'T12:00:00');body.push([{text:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',weekday:'short'}),alignment:'left',margin:[5,0,0,0]},...marks.map(x=>({...statusCell(x,9),text:({P:'Present',O:'Overtime',A:'Absent'})[x]||'–'})),Number(worked>0),Number(worked===2),worked*12])}
- body.push([totalCell('Monthly total'),'','',totalCell(row.counts[0]),totalCell(row.counts[1]),totalCell(row.counts[2]*12)]);
- return [{text:'SECURITY GUARD',alignment:'left',fontSize:8,bold:true,color:'#64748b',margin:[0,0,0,3]},name.cell,{columns:metrics,margin:[0,7,0,12],columnGap:6},{text:'DAILY ATTENDANCE',alignment:'left',bold:true,fontSize:10,color:navy,margin:[0,0,0,5]},{layout:{...layout,paddingTop:()=>2,paddingBottom:()=>2},table:{headerRows:1,dontBreakRows:true,widths:['*',64,64,38,38,48],body}},{text:'Each duty or overtime shift represents 12 hours. Unmarked shifts are not counted.',alignment:'left',fontSize:8,color:'#64748b',margin:[0,9,0,0]}];
+ const name=fitName(row.name,480,16);
+ const labels=['Regular duty','Overtime','Total shifts','Total hours'];
+ const values=[...row.counts,row.counts[2]*12];
+ const body=[['Date','Day shift','Night shift','Duty','OT','Running total','Hours'].map(headCell)];
+ let running=0;
+ for(const [i,marks] of row.marks.entries()){
+ const duty=Number(marks.includes('P')),ot=Number(marks.includes('O'));const worked=duty+ot;running+=worked;
+ const d=new Date(month+'-'+String(i+1).padStart(2,'0')+'T12:00:00');
+ body.push([{text:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',weekday:'short'}),alignment:'left',margin:[5,0,0,0]},...marks.map(x=>({text:({P:'Present',O:'Overtime',A:'Absent'})[x]||'—',color:x==='A'?'#991b1b':x==='O'?'#854d0e':'#18364b',bold:x==='O'})),duty||'—',ot||'—',running,worked*12||'—']);
+ }
+ body.push([totalCell('MONTHLY TOTAL'),'','',totalCell(values[0]),totalCell(values[1]),totalCell(values[2]),totalCell(values[3])]);
+ return [{text:'Employee name',alignment:'left',fontSize:8,color:'#64748b'}, {...name.cell,bold:true,fontSize:16,margin:[0,2,0,7]},
+ {table:{widths:['*','*','*','*'],body:[labels.map(x=>({text:x,fontSize:9,bold:true,fillColor:'#e2edf4'})),values.map(x=>({text:String(x),fontSize:18,bold:true,margin:[0,3,0,3]}))]},layout},
+ {text:'DAILY ATTENDANCE STATEMENT',alignment:'left',bold:true,fontSize:10,margin:[0,10,0,5]},
+ {layout:{...layout,paddingTop:()=>1.5,paddingBottom:()=>1.5},table:{headerRows:1,dontBreakRows:true,widths:['*',65,65,30,30,60,42],body}},
+ {text:'Total shifts = regular duty + overtime. Each shift = 12 hours. Running total is cumulative shifts. — indicates no entry or zero.',alignment:'left',fontSize:8,color:'#475569',margin:[0,7,0,0]}];
 }
-
 export async function downloadAttendance({month, location, rows, days, personal, sample}, stillCurrent) {
   ready ||= prepare().catch(error => {ready = undefined; throw error;});
   const logo = await ready;
@@ -89,12 +98,12 @@ export async function downloadAttendance({month, location, rows, days, personal,
   const period=new Date(month+'-01T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   const definition = {
     info:{title:title+' · '+month,author:'MJ Security Services'},
-    pageSize:'A4',pageOrientation:personal?'portrait':'landscape',pageMargins:[26,94,26,36],
-    defaultStyle:{font:'Roboto',fontSize:personal?9:7.5,color:'#18364b',alignment:'center'},
+    pageSize:'A4',pageOrientation:personal?'portrait':'landscape',pageMargins:[26,82,26,34],
+    defaultStyle:{font:'Roboto',fontSize:personal?8.5:7.5,color:'#18364b',alignment:'center'},
     images:{logo},header:() => ({margin:[26,14,26,0],stack:[{columns:[{image:'logo',width:44},{
-      margin:[9,0,0,0],alignment:'left',stack:[{text:'MJ Security Services',bold:true,fontSize:16},
+      margin:[9,0,0,0],alignment:'left',stack:[{text:'MJ Security Services',bold:true,fontSize:17},
         {text:title+' | '+period+(sample?' | SAMPLE':''),fontSize:11},
-        {text:location+'   |   Duty '+total[0]+'   OT '+total[1]+'   Total shifts '+total[2],fontSize:9},
+        {text:location+'   |   Duty '+total[0]+'   OT '+total[1]+'   Total shifts '+total[2],fontSize:8},
         {text:'Day / Night   ·   P  Present     O  Overtime     A  Absent     –  Unmarked',fontSize:8}]}]},{canvas:[{type:'line',x1:0,y1:0,x2:personal?543:789,y2:0,lineWidth:1.5,lineColor:navy}],margin:[0,7,0,0]}]}),
     footer:(page,count) => ({columns:[{text:'MJ Security Services | '+period,alignment:'left'},{text:'Page '+page+' of '+count,alignment:'right'}],margin:[24,7,24,0],fontSize:8,color:'#64748b'}),
     content:personal?personalTable(rows[0],month):registerTables(rows, days)
