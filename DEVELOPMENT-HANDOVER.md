@@ -165,3 +165,6 @@ Move viewerControlHomes initialization before startup; constrain compact viewer 
 
 ## Build 41 — designation and loading animation
 Reuse existing guards.rank field; editable custom rank and list-only column. Public rank display depends on viewer payload; not verified. Restore three shimmer lines and indeterminate top progress. Syntax passed; live rendering and PDF/Excel rank integration pending.
+
+## Build 42 — rank before guard name in both register modes
+Rank column now follows serial and precedes name, including sticky register offsets. Syntax and source order checked. Public payload and live layout not verified.
