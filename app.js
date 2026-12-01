@@ -45,7 +45,7 @@ if (!siteError) {
 }
 $('logout').onclick=async()=>{stopSync();++sessionGeneration;++epoch;accountId='';await client.auth.signOut();role='';siteId=null;autoDemo=true;demoMode=false;personal=null;picks.clear();undoStack=[];redoStack=[];guards=[];records.clear();$('app').hidden=false;$('login').hidden=true;await start()};
 $('add').onclick=async()=>{if(busy||!editor())return;const name=prompt('Guard full name');if(!name?.trim())return;const joined_on=prompt('Joining date (YYYY-MM-DD)',date(1));if(!joined_on||!/^\d{4}-\d{2}-\d{2}$/.test(joined_on))return;working(true);const {error}=await client.from('guards').insert({name:name.trim(),joined_on,location_id:siteId});if(error){status(error.message);working(false)}else await load()};
-$('month').onchange=()=>{picks.clear();selected=null;load()};$('refresh').onclick=load;$('search').oninput=render;$('zoom').oninput=()=>{$('pct').textContent=$('zoom').value+'%';try{localStorage.setItem(document.body.classList.contains('viewer-home-mode')&&matchMedia('(max-width:600px)').matches?'mj-viewer-mobile-zoom':'mj-zoom',$('zoom').value)}catch{}render()};$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('grid').requestFullscreen?.();
+$('month').onchange=()=>{picks.clear();selected=null;load()};$('refresh').onclick=()=>{if(!busy&&!publicPending)load()};$('search').oninput=render;$('zoom').oninput=()=>{$('pct').textContent=$('zoom').value+'%';try{localStorage.setItem(document.body.classList.contains('viewer-home-mode')&&matchMedia('(max-width:600px)').matches?'mj-viewer-mobile-zoom':'mj-zoom',$('zoom').value)}catch{}render()};$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('grid').requestFullscreen?.();
 $('export').onclick=()=>{const q=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};const head=['Guard'];for(let d=1;d<=days();d++)head.push(d+' Day',d+' Night');head.push('Duty','OT','Total');const rows=[head,...guards.map(g=>{const a=[g.name];for(let d=1;d<=days();d++){const r=rec(g,d);a.push(shiftMark(r,'day'),shiftMark(r,'night'))}return a.concat(counts(g))})];const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download=(demoMode?'DEMO-':'MJ-')+$('month').value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('demo').onclick=()=>{if(!busy&&!role)sample()};$('live').onclick=()=>{autoDemo=false;demoMode=false;$('demoNotice').hidden=true;load()};
 function localToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -272,7 +272,8 @@ async function publicLoad() {
     const sites = data.sites;
     const site = sites.find(s => s.id === initialSite) || sites[0];
     const select = $('publicCompany');
-    select.replaceChildren(...sites.map(s => new Option(s.companies.name + ' · ' + s.name, s.id)));
+    const options = sites.map(s => [s.id,s.companies.name + ' · ' + s.name]);
+    if(JSON.stringify(Array.from(select.options,o=>[o.value,o.textContent]))!==JSON.stringify(options)) select.replaceChildren(...options.map(([id,label])=>new Option(label,id)));
     select.hidden = sites.length < 2;
     publicSite = select.value = site?.id || '';
     if (!site) {
@@ -440,7 +441,7 @@ async function checkVersion() {
     const response = await fetch('./version.json',{cache:'no-store'});
     if (!response.ok) return;
     const {version} = await response.json();
-    if (typeof version === 'string' && version !== installedVersion) $('updateNotice').hidden = false;
+    if (typeof version === 'string') $('updateNotice').hidden = version === installedVersion;
   } catch { /* Keep working when the version check is offline. */ }
 }
 function editingInProgress() {
