@@ -183,3 +183,6 @@ Builds 44–45 changed manifest but left app entrypoint at 43, causing persisten
 
 ## Build 47 — background refresh optimization
 Skip automatic background refresh when navigator.onLine is false; existing online event resumes refresh. Reuse local date and date key in register headers. Four simulated online/busy combinations passed; hosted browser and full CI remain unverified. No database changes.
+
+## Build 48 — lightweight status and version checks
+Avoid repeated identical status DOM writes and skip version checks while offline. Eight simulated condition checks passed; full CI and live browser verification pending. No database changes. Duplicate CSS cleanup deferred until visual regression tests.
