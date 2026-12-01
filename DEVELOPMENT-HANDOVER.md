@@ -130,3 +130,6 @@ Read-only production aggregate checks on 1 December returned zero duplicate norm
 
 ### Production Build 15
 Owner approved direct production rollout and waived repeated UI testing. Applied consolidated lifecycle migration with server-side history-deletion block until backup verified; deployed manage-guards v1. Ported staging dashboard and guard manager to production configuration. History-free ended guards can be deleted by password-verified Super Admin; history-bearing guards remain archive-only. Live authenticated acceptance and backup still open. No real guard deleted. Not stable v1.0.0.
+
+## Build 33 — reconnect and draft protection
+Daily autosave resumes on reconnect only for the open, same-location draft using the existing conflict-checked writer. Browser unload warning protects pending daily edits; no persistent private cache added. Client validates scope, date and allowed marks before save. Syntax checked; hosted browser and recovery tests pending. Builds 32 and 34–37 remain open; no stable release claimed.

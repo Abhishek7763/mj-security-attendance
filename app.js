@@ -211,6 +211,7 @@ function renderDaily(){
 async function saveDaily(close=false){
  clearTimeout(dailyTimer);if(dailySaving||dailyScope!==siteId||busy||locked)return false;
  const changed=dirtyDaily();if(!changed.length)return true;
+ if(changed.some(({v})=>v.location_id!==siteId||v.duty_date!==$('dailyDate').value||![null,'P','A'].includes(v.day_status)||![null,'P','A'].includes(v.night_status)||!['day','night'].includes(v.ot_shift))){$('dailyStatus').textContent='Invalid attendance draft. Review the selected date and marks.';return false}
  if(!navigator.onLine){dailyFeedback();return false}
  const before=changed.map(({v,old})=>({...v,day_status:old.day_status??null,night_status:old.night_status??null,ot_shift:old.ot_shift||'night'})),after=changed.map(({v})=>({...v}));
  dailySaving=true;dailyFeedback();$('dailyDate').disabled=true;for(const b of $('dailyRows').querySelectorAll('button'))b.disabled=true;
@@ -384,6 +385,10 @@ function savedFeedback(){const n=$('saveFeedback');if(!n)return;n.hidden=false;n
 function safeRefresh(){if(!busy&&!publicPending&&!demoMode&&!picks.size&&!document.hidden&&$('login').hidden&&$('adminHome').hidden&&!document.querySelector('dialog[open]'))load({background:true})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)safeRefresh()});
 window.addEventListener('online',safeRefresh);
+// Retry only the existing scoped draft, through the normal conflict-checked writer.
+window.addEventListener('online',()=>{if($('dailyDialog').open&&dailyScope===siteId&&!dailySaving&&dirtyDaily().length){dailyFeedback();if($('dailyAuto').checked)queueDaily()}});
+window.addEventListener('beforeunload',event=>{if($('dailyDialog').open&&(dailySaving||dirtyDaily().length)){event.preventDefault();event.returnValue=''}});
+
 
 function registerDays(ds){const control=$('weekView');let w=Number(control?.value||0);if(w&&((w-1)*7>=ds)){w=0;if(control)control.value='0';}return Array.from({length:ds},(_,i)=>i+1).filter(d=>!w||Math.ceil(d/7)===w)}
 function matchesRegister(g){if(!g.name.toLowerCase().includes($('search').value.toLowerCase()))return false;const f=$('attendanceFilter')?.value||'all';if(f==='all')return true;return registerDays(days()).some(d=>{const day=date(d),a=rec(g,d);if(day<g.joined_on||(g.left_on&&day>g.left_on))return false;return f==='ot'?a.day_status==='P'&&a.night_status==='P':f==='present'?a.day_status==='P'||a.night_status==='P':f==='absent'?a.day_status==='A'||a.night_status==='A':day<localToday()&&!a.day_status&&!a.night_status})}
