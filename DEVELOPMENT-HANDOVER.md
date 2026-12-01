@@ -177,3 +177,6 @@ Removed gray fallback from higher-specificity monthly rank rule and explicitly m
 
 ## Build 45 — register visual finishing
 CSS-only native touch scrolling, horizontal overscroll containment, restrained status palette, clearer typography and grid lines, dark mode preserved. No new features or data changes. Live scrolling and rendering not measured.
+
+## Build 46 — update banner version alignment
+Builds 44–45 changed manifest but left app entrypoint at 43, causing persistent update notification. Align entrypoint and manifest at 46; static equality check passed. Live cache behavior not verified.
