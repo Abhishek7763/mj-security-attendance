@@ -180,3 +180,6 @@ CSS-only native touch scrolling, horizontal overscroll containment, restrained s
 
 ## Build 46 — update banner version alignment
 Builds 44–45 changed manifest but left app entrypoint at 43, causing persistent update notification. Align entrypoint and manifest at 46; static equality check passed. Live cache behavior not verified.
+
+## Build 47 — background refresh optimization
+Skip automatic background refresh when navigator.onLine is false; existing online event resumes refresh. Reuse local date and date key in register headers. Four simulated online/busy combinations passed; hosted browser and full CI remain unverified. No database changes.
