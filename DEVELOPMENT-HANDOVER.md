@@ -133,3 +133,6 @@ Owner approved direct production rollout and waived repeated UI testing. Applied
 
 ## Build 33 — reconnect and draft protection
 Daily autosave resumes on reconnect only for the open, same-location draft using the existing conflict-checked writer. Browser unload warning protects pending daily edits; no persistent private cache added. Client validates scope, date and allowed marks before save. Syntax checked; hosted browser and recovery tests pending. Builds 32 and 34–37 remain open; no stable release claimed.
+
+## Build 34 — visible autosave control
+Moved the existing checked dailyAuto control outside bulk settings; no change to save logic. Static markup checked for unique ID and container closure. Live mobile verification pending. Stable release gates remain open.
