@@ -3,7 +3,7 @@ import {describeShift} from './manpower.mjs';
 const client=createClient('https://crynwkavvdkjlafpssvh.supabase.co','sb_publishable_HvYuo2e7qXrNz-UISmArPA_gx4jMp12');
 const $=id=>document.getElementById(id);const viewerControlHomes=new Map();let demoMode=false,autoDemo=true;let guards=[],records=new Map(),role='',busy=false,epoch=0;
 let sessionGeneration=0,accountId='',siteId=null,siteLabel='',siteTargets={};const editor=()=>!!siteId&&['owner','super_admin','location_admin'].includes(role);const owner=()=>['owner','super_admin'].includes(role);let locked=false;let selected=null, picks=new Map(), undoStack=[], redoStack=[];let loadedMonth='',loadFailed=false,lastSignature='';function resetOpeningMonth(){const month=localToday().slice(0,7),field=$('month');field.defaultValue=month;field.value=month;try{localStorage.removeItem('mj-month');sessionStorage.removeItem('mj-month')}catch{}return month}resetOpeningMonth();
-function status(s){$('status').textContent=s}function working(v){busy=v;$('grid').setAttribute('aria-busy',String(v));$('status').classList.toggle('busy',v);$('loadingPanel').hidden=!(v&&!guards.length);render()}
+function status(s){const node=$('status');if(node.textContent!==s)node.textContent=s}function working(v){busy=v;$('grid').setAttribute('aria-busy',String(v));$('status').classList.toggle('busy',v);$('loadingPanel').hidden=!(v&&!guards.length);render()}
 function days(){const [y,m]=$('month').value.split('-').map(Number);return new Date(y,m,0).getDate()}
 function date(d){return $('month').value+'-'+String(d).padStart(2,'0')}
 function rec(g,d){return records.get(g.id+'|'+date(d))||{}}
@@ -434,7 +434,7 @@ $('personalPrint').onclick = () => {
 const installedVersion = new URL(import.meta.url).searchParams.get('v');
 let lastVersionCheck = 0;
 async function checkVersion() {
-  if (document.hidden || Date.now() - lastVersionCheck < 60000) return;
+  if (!navigator.onLine || document.hidden || Date.now() - lastVersionCheck < 60000) return;
   lastVersionCheck = Date.now();
   try {
     const response = await fetch('./version.json',{cache:'no-store'});
