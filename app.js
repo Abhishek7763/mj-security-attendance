@@ -190,8 +190,17 @@ function renderDaily(){
  const old={...(records.get(g.id+'|'+d)||{})},v={location_id:siteId,guard_id:g.id,duty_date:d,day_status:old.day_status??null,night_status:old.night_status??null,ot_shift:old.ot_shift||'night'};
  const row=el('article','','daily-row'),title=el('strong',g.name),total=el('small'),controls=el('div','','daily-controls');const item={v,old,row,update:null};dailyDraft.set(g.id,item);
  const buttons=[];item.update=()=>{const n=Number(v.day_status==='P')+Number(v.night_status==='P');total.textContent=n===2?(v.ot_shift==='day'?'Night duty + Day OT':'Day duty + Night OT'):n===1?(v.day_status==='P'?'Day duty':'Night duty'):v.day_status==='A'||v.night_status==='A'?'Absent':'Not marked';row.hidden=($('dailyPending').checked&&!!(v.day_status||v.night_status))||!g.name.toLowerCase().includes($('dailySearch').value.trim().toLowerCase());for(const [b,match] of buttons)b.setAttribute('aria-pressed',String(match()));};
- for(const [label,day,night,ot] of [['Day duty','P',null],['Night duty',null,'P'],['Day + Night OT','P','P','night'],['Night + Day OT','P','P','day'],['Absent','A','A'],['Clear',null,null]]){const b=el('button',label,'daily-choice');b.type='button';b.onclick=()=>{if(dailySaving||busy)return;v.ot_shift=ot||'night';v.day_status=day;v.night_status=night;item.update();queueDaily()};b.dataset.shift=ot?'ot':label==='Absent'?'absent':label==='Clear'?'clear':'duty';buttons.push([b,()=>v.day_status===day&&v.night_status===night&&(!ot||v.ot_shift===ot)]);controls.append(b)}
- row.append(title,total,controls);root.append(row);item.update();
+ const duty=()=>v.day_status==='P'&&v.night_status==='P'?(v.ot_shift==='day'?'N':'D'):v.day_status==='P'?'D':v.night_status==='P'?'N':'';
+ const hasOT=()=>v.day_status==='P'&&v.night_status==='P';
+ const mark=(base,extra=false)=>{v.day_status=base==='D'||extra?'P':null;v.night_status=base==='N'||extra?'P':null;v.ot_shift=extra&&base==='N'?'day':'night'};
+ for(const [label,description,action,match] of [
+ ['D','Day duty',()=>mark('D',hasOT()),()=>duty()==='D'],
+ ['N','Night duty',()=>mark('N',hasOT()),()=>duty()==='N'],
+ ['OT','Toggle opposite shift overtime',()=>{const base=duty();if(!base){$('dailyStatus').textContent='Select Day or Night duty first for '+g.name;return false}mark(base,!hasOT())},hasOT],
+ ['A','Absent',()=>{v.day_status=v.night_status='A';v.ot_shift='night'},()=>v.day_status==='A'&&v.night_status==='A'],
+ ['×','Clear attendance',()=>{v.day_status=v.night_status=null;v.ot_shift='night'},()=>!v.day_status&&!v.night_status]
+ ]){const b=el('button',label,'daily-choice');b.type='button';b.title=description;b.setAttribute('aria-label',g.name+' — '+description);b.dataset.shift=label==='OT'?'ot':label==='A'?'absent':label==='×'?'clear':'duty';b.onclick=()=>{if(dailySaving||busy)return;if(action()===false)return;item.update();queueDaily()};buttons.push([b,match]);controls.append(b)}
+ const identity=el('div','','daily-identity');identity.append(title,total);row.append(identity,controls);root.append(row);item.update();
  }
  if(!dailyDraft.size)root.append(el('p','No eligible guards for this date.'));dailyFeedback();
 }
