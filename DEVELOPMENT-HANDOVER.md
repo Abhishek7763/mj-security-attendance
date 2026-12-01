@@ -168,3 +168,6 @@ Reuse existing guards.rank field; editable custom rank and list-only column. Pub
 
 ## Build 42 — rank before guard name in both register modes
 Rank column now follows serial and precedes name, including sticky register offsets. Syntax and source order checked. Public payload and live layout not verified.
+
+## Build 43 — public rank and matching cells
+Production view-attendance Edge v4 active; both public_read and authorized link read now select existing rank, no auth changes. Deployed source retrieved and verified. Rank body cells match name background. Live HTTP and mobile rendering not tested. No business data writes.
