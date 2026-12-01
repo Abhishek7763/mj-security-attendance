@@ -162,3 +162,6 @@ Today moved beside month; search, personal attendance and settings share a row i
 
 ## Build 39 — startup hotfix
 Move viewerControlHomes initialization before startup; constrain compact viewer flex widths. Syntax and six simulated control relocation transitions passed. Live browser verification pending.
+
+## Build 41 — designation and loading animation
+Reuse existing guards.rank field; editable custom rank and list-only column. Public rank display depends on viewer payload; not verified. Restore three shimmer lines and indeterminate top progress. Syntax passed; live rendering and PDF/Excel rank integration pending.
