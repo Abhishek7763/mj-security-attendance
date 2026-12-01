@@ -153,3 +153,6 @@ Reviewed revision 1038602e2ce819bee4d7bcf4b1633107786043b7.
 - Autosave ID count: 1
 
 Not verified: actual hosted authenticated browser sessions, PDF rendering, offline recovery, private encrypted backup and hosted restore. No stable release tag. No production database changes.
+
+## Build 37 — register rendering optimization
+Avoid repeated per-guard DOM reads, date-list allocation and quadratic indexOf for serial numbering. JS syntax and 45 synthetic filter parity comparisons passed. Actual mobile timing, PDF rendering and backup recovery remain unverified.
