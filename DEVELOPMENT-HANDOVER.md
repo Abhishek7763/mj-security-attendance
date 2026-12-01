@@ -156,3 +156,6 @@ Not verified: actual hosted authenticated browser sessions, PDF rendering, offli
 
 ## Build 37 — register rendering optimization
 Avoid repeated per-guard DOM reads, date-list allocation and quadratic indexOf for serial numbering. JS syntax and 45 synthetic filter parity comparisons passed. Actual mobile timing, PDF rendering and backup recovery remain unverified.
+
+## Build 38 — compact public register
+Today moved beside month; search, personal attendance and settings share a row in viewer mode, restored to original toolbar on exit. Compact mobile header and filters. Syntax and unique control IDs checked; live viewport rendering not verified. No database changes.
