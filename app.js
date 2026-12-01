@@ -400,7 +400,7 @@ async function downloadPdf(personalOnly) {
   button.disabled = true;
   button.textContent = 'Preparing PDF…';
   try {
-    const {downloadAttendance} = await import('./attendance-pdf.js');
+    const {downloadAttendance} = await import('./attendance-pdf.js?v=26');
     await downloadAttendance(snapshot, () => month === $('month').value && scope === (siteId || publicSite) && sample === demoMode && guards.some(g => g.id === chosen[0].id));
   } catch {
     alert('PDF download failed. Try again or use the browser print option.');
