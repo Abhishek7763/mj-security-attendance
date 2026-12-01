@@ -174,3 +174,6 @@ Production view-attendance Edge v4 active; both public_read and authorized link 
 
 ## Build 44 — rank background specificity fix
 Removed gray fallback from higher-specificity monthly rank rule and explicitly matched body/header/selection backgrounds in both modes and themes. CSS source checked; browser rendering not verified. No database or JS changes.
+
+## Build 45 — register visual finishing
+CSS-only native touch scrolling, horizontal overscroll containment, restrained status palette, clearer typography and grid lines, dark mode preserved. No new features or data changes. Live scrolling and rendering not measured.
