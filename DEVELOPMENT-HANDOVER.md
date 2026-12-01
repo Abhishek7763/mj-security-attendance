@@ -171,3 +171,6 @@ Rank column now follows serial and precedes name, including sticky register offs
 
 ## Build 43 — public rank and matching cells
 Production view-attendance Edge v4 active; both public_read and authorized link read now select existing rank, no auth changes. Deployed source retrieved and verified. Rank body cells match name background. Live HTTP and mobile rendering not tested. No business data writes.
+
+## Build 44 — rank background specificity fix
+Removed gray fallback from higher-specificity monthly rank rule and explicitly matched body/header/selection backgrounds in both modes and themes. CSS source checked; browser rendering not verified. No database or JS changes.
