@@ -186,3 +186,6 @@ Skip automatic background refresh when navigator.onLine is false; existing onlin
 
 ## Build 48 — lightweight status and version checks
 Avoid repeated identical status DOM writes and skip version checks while offline. Eight simulated condition checks passed; full CI and live browser verification pending. No database changes. Duplicate CSS cleanup deferred until visual regression tests.
+
+## Build 48 — user acceptance and feature freeze
+Owner reported successful attendance save, offline/reconnect, Realtime, admin permission, report, and mobile/desktop testing. These are user-reported acceptance results, not independently instrumented tests. Feature freeze requested. Remaining gates: exact CI/deployment verification, final security review, private encrypted backup activation, hosted recovery and failure notification. No stable release claimed.
