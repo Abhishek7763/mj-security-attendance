@@ -1,14 +1,14 @@
 // Synthetic Supabase transport for the local browser regression suite.
 const sites = ['A', 'B'].map(id => ({id, name: 'Site ' + id, companies: {name: 'Training'}, day_target: 2, night_target: null}));
 const guardList = site => Array.from({length: window.fixtureSize || 3}, (_, i) => ({
-  id: site + i, name: site + ' Training ' + (i + 1) + (i === 1 ? ' Long Family Name'.repeat(5) : ''),
+  employee_code: 'MJ-0000000'+i, id: site + i, name: site + ' Training ' + (i + 1) + (i === 1 ? ' Long Family Name'.repeat(5) : ''),
   joined_on: '2020-01-01', left_on: null, location_id: site
 }));
 const rows = new Map();
 const corrections = [];
 const key = row => row.guard_id + '|' + row.duty_date;
 const result = data => ({data, error: null});
-let user = null;
+let user = new URLSearchParams(location.search).has('qa-admin') ? {id:'training-account'} : null;
 window.fixture = {reads: 0, delay: {}, allowed: sites, channels: [], writes: 0};
 window.confirm = () => true;
 window.open = url => { window.fixture.shared = url; };
@@ -26,7 +26,7 @@ function table(name) {
       const site = filters.location_id;
       if (q.changes && name === 'correction_requests') Object.assign(corrections.find(x=>x.id===filters.id),q.changes);
       const data = {locations: window.fixture.allowed, profiles: {active:true,role:'location_admin'},
-        guards: guardList(site), attendance: [...rows.values()].filter(r => r.location_id === site),
+        guards: guardList(site), attendance: [...rows.values()].filter(r => r.location_id === site && (!filters.duty_date || r.duty_date === filters.duty_date)),
         month_locks: null, correction_requests: corrections.filter(x => !filters.status || x.status === filters.status), audit_logs: []};
       resolve(result(data[name]));
     }
@@ -36,6 +36,7 @@ function table(name) {
 export function createClient() {
   return {from: table,
     rpc: async (name,{p_location,p_changes}) => {
+      if(window.fixture.failWrite)return {error:{message:'Synthetic offline failure'}};
       if (name !== 'save_attendance_changes') throw Error('Unexpected RPC');
       for (const row of p_changes) {
         const old=rows.get(key(row)) || {};

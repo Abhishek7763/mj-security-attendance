@@ -13,6 +13,8 @@ jobs:
       - run: node tests/staging-isolation.mjs
       - run: node tests/attendance.mjs
       - run: node tests/edge.mjs
+      - run: node tests/guard-edge.mjs
+      - run: python ops/backup/check-freshness.py --self-test
 
       - run: python -m pip install playwright==1.62.0
       - run: python -m playwright install --with-deps chromium

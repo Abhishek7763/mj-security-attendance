@@ -9,7 +9,7 @@ assert.match(stage,/jjkqvamllflsbfjjpjnm\.supabase\.co/);
 assert.doesNotMatch(stage,/crynwkavvdkjlafpssvh/);
 assert.doesNotMatch(stage,/serviceWorker\.register/);
 assert.match(html,/STAGING — TEST DATA ONLY/);
-const manifest = JSON.parse(await readFile(new URL('../version.json', import.meta.url), 'utf8'));
+const manifest = JSON.parse(await readFile(new URL('../staging/version.json', import.meta.url), 'utf8'));
 const moduleTag = html.match(/<script type="module" src="([^"]+)"/);
 assert.ok(moduleTag, 'Staging must load the attendance module');
 const entry = new URL(moduleTag[1], new URL('../staging/', import.meta.url));

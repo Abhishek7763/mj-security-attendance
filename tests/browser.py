@@ -132,6 +132,59 @@ def run(page):
     assert page.locator(".register-skeleton i").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
     assert page.locator(".loading-ring").evaluate("e=>getComputedStyle(e,'::before').animationName") == "none"
 
+def run_staging(page):
+    p=page.locator
+    expect(p('#status')).to_contain_text('Attendance updated')
+    if p('#adminHome').is_visible(): page.get_by_role('button',name='Training · Site A',exact=True).click()
+    for width in [320,360,390,430,1280]:
+        page.set_viewport_size({'width':width,'height':850})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
+        p('#adminNavDuty').click()
+        assert p('#dailyDialog').evaluate('e=>e.scrollWidth<=e.clientWidth'),width
+        p('#dailyClose').click()
+    p('#adminNavHome').click()
+    expect(p('#adminToday')).to_contain_text('Pending')
+    p('#homeDuty').click()
+    p('#dailyDate').fill(p('#dailyDate').input_value()[:8]+'01')
+    row=p('#dailyRows .daily-row').first
+    row.get_by_role('button',name='Night',exact=True).click()
+    expect(p('#dailyStatus')).to_have_text('All changes saved')
+    row.get_by_role('button',name='OT',exact=True).click()
+    expect(p('#dailyStatus')).to_have_text('All changes saved')
+    expect(row).to_contain_text('Night duty + Day OT')
+    p('#dailyUndo').click()
+    expect(row).to_contain_text('Night duty')
+    p('#dailyPending').check()
+    expect(p('#dailyRows .daily-row:visible')).to_have_count(2)
+    p('#dailyPending').uncheck()
+    p('#dailyAllDay').click()
+    expect(p('#dailyStatus')).to_have_text('All changes saved')
+    row.get_by_role('button',name='OT',exact=True).click()
+    expect(p('#dailyStatus')).to_have_text('All changes saved')
+    expect(row).to_contain_text('Day duty + Night OT')
+    day=p('#dailyDate').input_value()
+    # Use adjacent dates inside the current month; no clock-dependent previous-month fixture.
+    p('#dailyDate').fill(day[:8]+'02')
+    p('#dailyCopy').click()
+    expect(p('#dailyStatus')).to_have_text('All changes saved')
+    p('#dailyAuto').uncheck()
+    row.get_by_role('button',name='Clear',exact=True).click()
+    expect(p('#dailyStatus')).to_contain_text('pending change')
+    page.evaluate("fixture.failWrite=true")
+    p('#dailySave').click()
+    expect(p('#dailyStatus')).to_contain_text('Not saved')
+    expect(row).to_contain_text('Not marked')
+    page.evaluate("fixture.failWrite=false")
+    p('#dailySave').click()
+    expect(p('#dailyStatus')).to_have_text('All changes saved')
+    p('#dailyClose').click()
+    p('#adminNavGuards').click()
+    expect(p('#guardManagerBody')).to_contain_text('Page 1 of 1')
+    p('#closeGuardManager').click()
+    p('#logout').click()
+    expect(p('#adminMobileNav')).to_be_hidden()
+    print('Staging mobile daily entry passed: viewport fit, OT directions, autosave, undo, pending filter, bulk, copy, failed-save retention and logout (synthetic transport).')
+
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(ROOT)))
     Thread(target=httpd.serve_forever,daemon=True).start()
@@ -150,6 +203,8 @@ def main():
             expect(page.locator("#status")).to_contain_text("Attendance updated")
             # This handler is installed after the module reads its version.
             expect(page.locator("#updateNotice")).to_be_visible()
+            page.goto(f"http://127.0.0.1:{httpd.server_port}/staging/?qa-admin")
+            run_staging(page)
             assert not errors, errors
             browser.close()
             print("Chromium regression passed at 320, 360, 390, 430 and 1280px with synthetic public and admin data.")
