@@ -136,3 +136,6 @@ Daily autosave resumes on reconnect only for the open, same-location draft using
 
 ## Build 34 — visible autosave control
 Moved the existing checked dailyAuto control outside bulk settings; no change to save logic. Static markup checked for unique ID and container closure. Live mobile verification pending. Stable release gates remain open.
+
+## Build 35 — native typography
+Use platform system fonts and tabular attendance numerals without external font requests. No database or attendance logic change. Backup and stable release gates remain open; build number is not proof of backup completion.
