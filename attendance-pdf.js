@@ -76,19 +76,19 @@ function personalTable(row,month){
  const name=fitName(row.name,480,16);
  const labels=['Regular duty','Overtime','Total shifts','Total hours'];
  const values=[...row.counts,row.counts[2]*12];
- const body=[['Date','Day shift','Night shift','Duty','OT','Running total','Hours'].map(headCell)];
+ const body=[['Date','Day','Night','Duty','OT','Total','Hours'].map(headCell)];
  let running=0;
  for(const [i,marks] of row.marks.entries()){
  const duty=Number(marks.includes('P')),ot=Number(marks.includes('O'));const worked=duty+ot;running+=worked;
  const d=new Date(month+'-'+String(i+1).padStart(2,'0')+'T12:00:00');
- body.push([{text:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',weekday:'short'}),alignment:'left',margin:[5,0,0,0]},...marks.map(x=>({text:({P:'Present',O:'Overtime',A:'Absent'})[x]||'—',color:x==='A'?'#991b1b':x==='O'?'#854d0e':'#18364b',bold:x==='O'})),duty||'—',ot||'—',running,worked*12||'—']);
+ body.push([{text:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',weekday:'short'}),alignment:'left',margin:[5,0,0,0]},...marks.map(x=>({text:({P:'P',O:'O',A:'A'})[x]||'—',color:x==='A'?'#991b1b':x==='O'?'#854d0e':'#18364b',bold:x==='O'})),duty||'—',ot||'—',running,worked*12||'—']);
  }
  body.push([totalCell('MONTHLY TOTAL'),'','',totalCell(values[0]),totalCell(values[1]),totalCell(values[2]),totalCell(values[3])]);
  return [{text:'Employee name',alignment:'left',fontSize:8,color:'#64748b'}, {...name.cell,bold:true,fontSize:16,margin:[0,2,0,7]},
  {table:{widths:['*','*','*','*'],body:[labels.map(x=>({text:x,fontSize:9,bold:true,fillColor:'#e2edf4'})),values.map(x=>({text:String(x),fontSize:18,bold:true,margin:[0,3,0,3]}))]},layout},
  {text:'DAILY ATTENDANCE STATEMENT',alignment:'left',bold:true,fontSize:10,margin:[0,10,0,5]},
- {layout:{...layout,paddingTop:()=>1.5,paddingBottom:()=>1.5},table:{headerRows:1,dontBreakRows:true,widths:['*',65,65,30,30,60,42],body}},
- {text:'Total shifts = regular duty + overtime. Each shift = 12 hours. Running total is cumulative shifts. — indicates no entry or zero.',alignment:'left',fontSize:8,color:'#475569',margin:[0,7,0,0]}];
+ {layout:{...layout,paddingTop:()=>1.5,paddingBottom:()=>1.5},table:{headerRows:1,dontBreakRows:true,widths:['*',52,52,40,40,50,48],body}},
+ {text:'P = Present   O = Overtime   A = Absent   — = Unmarked / zero. Total is cumulative duty + OT. Each shift = 12 hours.',alignment:'left',fontSize:8,color:'#475569',margin:[0,7,0,0]}];
 }
 export async function downloadAttendance({month, location, rows, days, personal, sample}, stillCurrent) {
   ready ||= prepare().catch(error => {ready = undefined; throw error;});
