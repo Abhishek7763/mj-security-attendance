@@ -157,6 +157,10 @@ $('mistake').onclick = async () => {
 function moveMonth(n){if(busy)return;const [y,m]=$('month').value.split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');picks.clear();selected=null;load()}
 $('prevMonth').onclick=()=>moveMonth(-1);$('nextMonth').onclick=()=>moveMonth(1);
 function connection(){ $('connection').hidden=navigator.onLine; }
+let experienceTimer;
+function experienceFeedback(message,kind='info'){const node=$('experienceFeedback');if(!node)return;clearTimeout(experienceTimer);node.textContent=message;node.dataset.kind=kind;node.hidden=false;experienceTimer=setTimeout(()=>{node.hidden=true},3500)}
+window.addEventListener('offline',()=>experienceFeedback('Connection lost. Check your internet.','warning'));
+window.addEventListener('online',()=>experienceFeedback('Connection restored.','info'));
 window.addEventListener('online',connection);window.addEventListener('offline',connection);$('connection').hidden=navigator.onLine;
 
 function savePref(k,v){try{localStorage.setItem(k,v)}catch{}}
@@ -399,13 +403,16 @@ async function downloadPdf(personalOnly) {
       marks:Array.from({length:days()}, (_,i) => ['day','night'].map(s => shiftMark(rec(g,i+1),s) || '–'))}))};
   button.disabled = true;
   button.textContent = 'Preparing PDF…';
+  button.setAttribute('aria-busy','true');
   try {
     const {downloadAttendance} = await import('./attendance-pdf.js?v=28');
+    button.textContent = 'Generating PDF…';
     await downloadAttendance(snapshot, () => month === $('month').value && scope === (siteId || publicSite) && sample === demoMode && guards.some(g => g.id === chosen[0].id));
   } catch {
     alert('PDF download failed. Try again or use the browser print option.');
   } finally {
     button.disabled = false;
+    button.removeAttribute('aria-busy');
     button.textContent = label;
   }
 }
