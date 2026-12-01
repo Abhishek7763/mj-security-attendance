@@ -58,26 +58,27 @@ function fitName(name, width, size) {
 }
 
 const navy='#163b60';
+const metricCard=(label,value,ink,fill)=>({table:{widths:['*'],body:[[{stack:[{text:String(value),fontSize:22,bold:true,color:ink},{text:label,fontSize:9,color:ink}],fillColor:fill,margin:[4,7,4,7]}]]},layout:'noBorders'});
 const statusCell=(mark,size=9)=>({text:mark==='–'?'–':mark,fontSize:size,bold:mark==='P'||mark==='O'||mark==='A',color:mark==='P'?'#166534':mark==='O'?'#92400e':mark==='A'?'#991b1b':'#64748b',fillColor:mark==='P'?'#e8f5eb':mark==='O'?'#fff1cf':mark==='A'?'#fde8e8':undefined});
 const headCell=text=>({text,bold:true,color:'#ffffff',fillColor:navy});
 const totalCell=text=>({text:String(text),bold:true,fillColor:'#e2edf4'});
 function registerTables(rows,days){
  const pages=[];let group=[],height=0;
- for(const row of rows){const name=fitName(row.name,100,8);const rh=Math.max(25,name.height+8);if(group.length&&height+rh>395){pages.push(group);group=[];height=0}group.push({...row,nameCell:name.cell});height+=rh}
+ for(const row of rows){const name=fitName(row.name,100,8);const rh=Math.max(29,name.height+10);if(group.length&&height+rh>385){pages.push(group);group=[];height=0}group.push({...row,nameCell:name.cell});height+=rh}
  if(group.length)pages.push(group);
- const dates=Array.from({length:days},(_,i)=>String(i+1));
+ const dates=Array.from({length:days},(_,i)=>String(i+1).padStart(2,'0'));
  return pages.map((group,i)=>{const body=[['Guard name','Shift',...dates,'Duty','OT','Total'].map(headCell)];
  for(const row of group){body.push([{...row.nameCell,rowSpan:2,margin:[0,3,0,0]}, {text:'D',bold:true},...row.marks.map(x=>statusCell(x[0],7.5)),...row.counts.map(x=>({...totalCell(x),rowSpan:2,margin:[0,3,0,0]}))]);body.push([{}, {text:'N',bold:true},...row.marks.map(x=>statusCell(x[1],7.5)),{},{},{}])}
  body.push([totalCell('Page totals'),'',...dates.map(()=>''),...sums(group).map(totalCell)]);
- return {pageBreak:i?'before':undefined,layout:{...layout,paddingTop:()=>1.5,paddingBottom:()=>1.5},table:{headerRows:1,dontBreakRows:true,widths:[100,14,...dates.map(()=>'*'),19,17,21],body}}});
+ return {pageBreak:i?'before':undefined,stack:[{text:'GUARD ATTENDANCE  |  '+group.length+' records',alignment:'left',bold:true,fontSize:9,margin:[0,0,0,5]},{layout:{...layout,paddingTop:()=>1.5,paddingBottom:()=>1.5},table:{headerRows:1,dontBreakRows:true,widths:[100,14,...dates.map(()=>'*'),19,17,21],body}}]}});
 }
 function personalTable(row,month){
  const name=fitName(row.name,450,17);name.cell.fontSize=17;name.cell.bold=true;
- const metrics=['Duty','Overtime','Total shifts','Hours'].map((label,i)=>({width:'*',stack:[{text:String([...row.counts,row.counts[2]*12][i]),fontSize:21,bold:true,color:navy},{text:label,fontSize:9,color:'#475569'}],margin:[0,7,0,7]}));
+ const metrics=['Duty','Overtime','Total shifts','Hours'].map((label,i)=>({width:'*',...metricCard(label,[...row.counts,row.counts[2]*12][i],['#166534','#92400e',navy,'#334155'][i],['#e8f5eb','#fff1cf','#e8effa','#f1f5f9'][i])}));
  const body=[['Date','Day shift','Night shift','Duty','OT','Hours'].map(headCell)];
- for(const [i,marks] of row.marks.entries()){const worked=marks.filter(x=>x==='P'||x==='O').length;const d=new Date(month+'-'+String(i+1).padStart(2,'0')+'T12:00:00');body.push([{text:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',weekday:'short'}),alignment:'left',margin:[5,0,0,0]},...marks.map(x=>statusCell(x,9)),Number(worked>0),Number(worked===2),worked*12])}
+ for(const [i,marks] of row.marks.entries()){const worked=marks.filter(x=>x==='P'||x==='O').length;const d=new Date(month+'-'+String(i+1).padStart(2,'0')+'T12:00:00');body.push([{text:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',weekday:'short'}),alignment:'left',margin:[5,0,0,0]},...marks.map(x=>({...statusCell(x,9),text:({P:'Present',O:'Overtime',A:'Absent'})[x]||'–'})),Number(worked>0),Number(worked===2),worked*12])}
  body.push([totalCell('Monthly total'),'','',totalCell(row.counts[0]),totalCell(row.counts[1]),totalCell(row.counts[2]*12)]);
- return [name.cell,{columns:metrics,margin:[0,4,0,8],columnGap:4},{layout:{...layout,paddingTop:()=>2.5,paddingBottom:()=>2.5},table:{headerRows:1,dontBreakRows:true,widths:['*',64,64,38,38,48],body}},{text:'Each duty or overtime shift represents 12 hours. Unmarked shifts are not counted.',alignment:'left',fontSize:8,color:'#64748b',margin:[0,9,0,0]}];
+ return [{text:'SECURITY GUARD',alignment:'left',fontSize:8,bold:true,color:'#64748b',margin:[0,0,0,3]},name.cell,{columns:metrics,margin:[0,7,0,12],columnGap:6},{text:'DAILY ATTENDANCE',alignment:'left',bold:true,fontSize:10,color:navy,margin:[0,0,0,5]},{layout:{...layout,paddingTop:()=>2,paddingBottom:()=>2},table:{headerRows:1,dontBreakRows:true,widths:['*',64,64,38,38,48],body}},{text:'Each duty or overtime shift represents 12 hours. Unmarked shifts are not counted.',alignment:'left',fontSize:8,color:'#64748b',margin:[0,9,0,0]}];
 }
 
 export async function downloadAttendance({month, location, rows, days, personal, sample}, stillCurrent) {
@@ -88,13 +89,13 @@ export async function downloadAttendance({month, location, rows, days, personal,
   const period=new Date(month+'-01T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   const definition = {
     info:{title:title+' · '+month,author:'MJ Security Services'},
-    pageSize:'A4',pageOrientation:personal?'portrait':'landscape',pageMargins:[24,88,24,34],
+    pageSize:'A4',pageOrientation:personal?'portrait':'landscape',pageMargins:[26,94,26,36],
     defaultStyle:{font:'Roboto',fontSize:personal?9:7.5,color:'#18364b',alignment:'center'},
-    images:{logo},header:() => ({margin:[22,16,22,0],columns:[{image:'logo',width:42},{
+    images:{logo},header:() => ({margin:[26,14,26,0],stack:[{columns:[{image:'logo',width:44},{
       margin:[9,0,0,0],alignment:'left',stack:[{text:'MJ Security Services',bold:true,fontSize:16},
         {text:title+' | '+period+(sample?' | SAMPLE':''),fontSize:11},
         {text:location+'   |   Duty '+total[0]+'   OT '+total[1]+'   Total shifts '+total[2],fontSize:9},
-        {text:'Day / Night   ·   P  Present     O  Overtime     A  Absent     –  Unmarked',fontSize:8}]}]}),
+        {text:'Day / Night   ·   P  Present     O  Overtime     A  Absent     –  Unmarked',fontSize:8}]}]},{canvas:[{type:'line',x1:0,y1:0,x2:personal?543:789,y2:0,lineWidth:1.5,lineColor:navy}],margin:[0,7,0,0]}]}),
     footer:(page,count) => ({columns:[{text:'MJ Security Services | '+period,alignment:'left'},{text:'Page '+page+' of '+count,alignment:'right'}],margin:[24,7,24,0],fontSize:8,color:'#64748b'}),
     content:personal?personalTable(rows[0],month):registerTables(rows, days)
   };
