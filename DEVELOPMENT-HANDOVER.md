@@ -159,3 +159,6 @@ Avoid repeated per-guard DOM reads, date-list allocation and quadratic indexOf f
 
 ## Build 38 — compact public register
 Today moved beside month; search, personal attendance and settings share a row in viewer mode, restored to original toolbar on exit. Compact mobile header and filters. Syntax and unique control IDs checked; live viewport rendering not verified. No database changes.
+
+## Build 39 — startup hotfix
+Move viewerControlHomes initialization before startup; constrain compact viewer flex widths. Syntax and six simulated control relocation transitions passed. Live browser verification pending.
