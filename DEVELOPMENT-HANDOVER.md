@@ -127,3 +127,6 @@ Exact continuation: provide private staging account sessions to existing tests/s
 
 ### Build 14 continuation — production preflight
 Read-only production aggregate checks on 1 December returned zero duplicate normalized name/location/start groups, zero overlapping employee duty-period pairs and zero invalid reversed duty periods. Re-run immediately before migration. GitHub combined status for 940f2a5 reports Vercel success; this does not establish full CI or live revision parity. No production writes. Hosted authenticated acceptance and private operational backup remain open; do not promote yet.
+
+### Production Build 15
+Owner approved direct production rollout and waived repeated UI testing. Applied consolidated lifecycle migration with server-side history-deletion block until backup verified; deployed manage-guards v1. Ported staging dashboard and guard manager to production configuration. History-free ended guards can be deleted by password-verified Super Admin; history-bearing guards remain archive-only. Live authenticated acceptance and backup still open. No real guard deleted. Not stable v1.0.0.
