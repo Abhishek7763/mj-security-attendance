@@ -411,7 +411,7 @@ async function downloadPdf(personalOnly) {
   button.textContent = 'Preparing PDF…';
   button.setAttribute('aria-busy','true');
   try {
-    const {downloadAttendance} = await import('./attendance-pdf.js?v=31');
+    const {downloadAttendance} = await import('./attendance-pdf.js?v=32');
     button.textContent = 'Generating PDF…';
     await downloadAttendance(snapshot, () => month === $('month').value && scope === (siteId || publicSite) && sample === demoMode && guards.some(g => g.id === chosen[0].id));
   } catch {
