@@ -19,7 +19,7 @@ async function prepare() {
     });
   }
   const logo = new Image();
-  logo.src = new URL('./mj-security-logo.webp', import.meta.url);
+  logo.src = new URL('./mj-shield-512.png?v=2', import.meta.url);
   await logo.decode();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 320;
@@ -35,26 +35,16 @@ const layout = {
 const heading = text => ({text, bold: true});
 const sums = rows => rows.reduce((total, row) => row.counts.map((n, i) => n + total[i]), [0, 0, 0]);
 
-// Explicit line breaks keep long identifiers inside the name column. Browser
-// shaping preserves names in scripts outside the bundled font's coverage.
-function fitName(name, width, size) {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  ctx.font = size + 'px sans-serif';
-  const lines = [''];
-  for (const {segment} of new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(name)) {
-    const last = lines.length - 1;
-    if (lines[last] && ctx.measureText(lines[last] + segment).width > width - 5) lines.push(segment);
-    else lines[last] += segment;
-  }
-  if (/^[\u0020-\u024f]*$/u.test(name)) return {cell: {text:lines.join('\n'), alignment:'left'}, height: lines.length * (size + 3)};
-  canvas.width = width * 3;
-  canvas.height = (size + 4) * lines.length * 3;
-  ctx.scale(3,3);
-  ctx.font = size + 'px sans-serif';
-  ctx.fillStyle = '#18364b';
-  lines.forEach((line,i) => ctx.fillText(line,0,(i+1)*(size+4)-2));
-  return {cell:{image:canvas.toDataURL(),width,alignment:'left'},height:canvas.height / 3};
+// Keep names as native PDF text; never rasterize attendance content.
+function fitName(name,width,size) {
+  const value=String(name??'');
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d');
+  ctx.font=size+'pt sans-serif';
+  const limit=(width-5)*96/72;
+  const lines=[''];
+  for(const ch of value){const i=lines.length-1;if(lines[i]&&ctx.measureText(lines[i]+ch).width>limit)lines.push(ch);else lines[i]+=ch}
+  return {cell:{text:lines.join('\n'),alignment:'left',fontSize:size},height:lines.length*(size+3)};
 }
 
 const navy='#163b60';
@@ -68,7 +58,7 @@ function registerTables(rows,days){
  if(group.length)pages.push(group);
  const dates=Array.from({length:days},(_,i)=>String(i+1).padStart(2,'0'));
  return pages.map((group,i)=>{const body=[['Guard name','Shift',...dates,'Duty','OT','Total'].map(headCell)];
- for(const row of group){body.push([{...row.nameCell,rowSpan:2,margin:[0,3,0,0]}, {text:'D',bold:true},...row.marks.map(x=>statusCell(x[0],7.5)),...row.counts.map(x=>({...totalCell(x),rowSpan:2,margin:[0,3,0,0]}))]);body.push([{}, {text:'N',bold:true},...row.marks.map(x=>statusCell(x[1],7.5)),{},{},{}])}
+ for(const row of group){body.push([{...row.nameCell,rowSpan:2,margin:[0,3,0,0]}, {text:'D',bold:true},...row.marks.map(x=>statusCell(x[0],9)),...row.counts.map(x=>({...totalCell(x),rowSpan:2,margin:[0,3,0,0]}))]);body.push([{}, {text:'N',bold:true},...row.marks.map(x=>statusCell(x[1],9)),{},{},{}])}
  body.push([totalCell('Page totals'),'',...dates.map(()=>''),...sums(group).map(totalCell)]);
  return {pageBreak:i?'before':undefined,stack:[{text:'GUARD ATTENDANCE  |  '+group.length+' records',alignment:'left',bold:true,fontSize:9,margin:[0,0,0,5]},{layout:{...layout,paddingTop:()=>1.5,paddingBottom:()=>1.5},table:{headerRows:1,dontBreakRows:true,widths:[100,14,...dates.map(()=>'*'),19,17,21],body}}]}});
 }
@@ -99,7 +89,7 @@ export async function downloadAttendance({month, location, rows, days, personal,
   const definition = {
     info:{title:title+' · '+month,author:'MJ Security Services'},
     pageSize:'A4',pageOrientation:personal?'portrait':'landscape',pageMargins:[26,82,26,34],
-    defaultStyle:{font:'Roboto',fontSize:personal?8.5:7.5,color:'#18364b',alignment:'center'},
+    defaultStyle:{font:'Roboto',fontSize:personal?9:8.5,color:'#18364b',alignment:'center'},
     images:{logo},header:() => ({margin:[26,14,26,0],stack:[{columns:[{image:'logo',width:44},{
       margin:[9,0,0,0],alignment:'left',stack:[{text:'MJ Security Services',bold:true,fontSize:17},
         {text:title+' | '+period+(sample?' | SAMPLE':''),fontSize:11},
