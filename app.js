@@ -433,15 +433,24 @@ $('personalPrint').onclick = () => {
 };
 
 const installedVersion = new URL(import.meta.url).searchParams.get('v');
-let lastVersionCheck = 0;
+let lastVersionCheck = 0, updateTarget = '';
 async function checkVersion() {
   if (!navigator.onLine || document.hidden || Date.now() - lastVersionCheck < 60000) return;
   lastVersionCheck = Date.now();
   try {
-    const response = await fetch('./version.json',{cache:'no-store'});
+    // Compare against the actual deployed HTML, not an independently published JSON file.
+    const url = new URL('./index.html', import.meta.url);
+    url.searchParams.set('_check', String(Date.now()));
+    const response = await fetch(url,{cache:'no-store'});
     if (!response.ok) return;
-    const {version} = await response.json();
-    if (typeof version === 'string') $('updateNotice').hidden = version === installedVersion;
+    const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+    const module = Array.from(doc.querySelectorAll('script[type="module"][src]')).find(x=>new URL(x.getAttribute('src'),url).pathname.endsWith('/app.js'));
+    if (!module) return;
+    const version = new URL(module.getAttribute('src'),url).searchParams.get('v');
+    if (!version) return;
+    updateTarget = version !== installedVersion ? version : '';
+    $('updateNotice').hidden = !updateTarget;
+    if (!updateTarget) $('updateMessage').textContent = 'A new version is available.';
   } catch { /* Keep working when the version check is offline. */ }
 }
 function editingInProgress() {
@@ -457,7 +466,10 @@ $('applyUpdate').onclick = () => {
     $('updateMessage').textContent = 'Finish your current edit or close the open form to update.';
     return;
   }
-  location.reload();
+  if (!updateTarget) { $('updateNotice').hidden = true; return; }
+  const url = new URL(location.href);
+  url.searchParams.set('_update', updateTarget);
+  location.replace(url.href);
 };
 document.addEventListener('visibilitychange',checkVersion);
 setInterval(checkVersion,300000);
