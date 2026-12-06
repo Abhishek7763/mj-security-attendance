@@ -98,8 +98,9 @@ def run(page):
     p("#redo").click()
     expect(p("#stats b").nth(1)).to_have_text("3")
 
-    p("#missingNotice details summary").click()
-    p("#missingNotice details button").first.click()
+    # Production uses the existing Daily attendance entry; missingNotice exists only in staging.
+    p("#dailyEntry").click()
+    p("#dailyDate").fill("2025-04-01")
     expect(p("#dailyDate")).to_have_value("2025-04-01")
     p("#dailyClose").click()
     p("#grid .guard-link").first.click()
@@ -107,7 +108,7 @@ def run(page):
     page.on("dialog",lambda dialog: dialog.accept("Check the night shift") if dialog.type == "prompt" else dialog.accept())
     p("#mistake").click()
     p("#closeReport").click()
-    page.get_by_role("button",name="Correction inbox").click()
+    p("#siteReports").click()
     expect(p("#reportCenterBody")).to_contain_text("Check the night shift")
     page.get_by_role("button",name="Resolve",exact=True).click()
     expect(p("#reportCenterBody")).to_contain_text("No pending corrections")

@@ -20,7 +20,7 @@ def verify(page, folder, month, length, personal):
     path = folder / download.value.suggested_filename
     download.value.save_as(path)
     if personal: page.locator('#closeReport').click()
-    else: page.locator('#more summary').click()
+    elif page.locator('#more').get_attribute('open') is not None: page.locator('#more summary').click()
     with fitz.open(path) as doc:
         assert len(doc) == 1 if personal else len(doc) >= 2
         for i, pg in enumerate(doc):
@@ -51,7 +51,7 @@ def main():
                 page.route('https://cdn.jsdelivr.net/npm/pdfmake@0.3.15/build/*',lambda r:r.fulfill(path=Path(os.environ['PDFMAKE_BUILD'])/r.request.url.rsplit('/',1)[1],content_type='application/javascript',headers={'access-control-allow-origin':'*'}))
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             for month,length in [('2023-02',28),('2024-02',29),('2025-04',30),('2025-05',31)]:
-                page.locator('#month').fill(month)
+                page.locator('#month').evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}",month)
                 expect(page.locator('#grid tbody tr')).to_have_count(48)
                 for personal in [False,True]:
                     verify(page,Path(folder),month,length,personal)
