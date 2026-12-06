@@ -12,6 +12,7 @@ jobs:
           node-version: 24
       - run: node tests/staging-isolation.mjs
       - run: node tests/attendance.mjs
+      - run: node --check app.js && node tests/viewer-experience.mjs
       - run: node tests/edge.mjs
       - run: node tests/guard-edge.mjs
       - run: python ops/backup/check-freshness.py --self-test

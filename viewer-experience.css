@@ -1,0 +1,25 @@
+/* Viewer polish: retain existing register geometry and attendance palette. */
+@media screen{
+#report .mj-personal-identity{color:var(--mj-text,#475569);font-size:.8rem;margin:0 0 8px}
+#report .mj-personal-today{display:grid;gap:4px;padding:12px;border:1px solid #bbd8c8;border-radius:10px;background:#f0faf4;color:#14532d;margin:8px 0 12px}
+#report .mj-personal-today strong{font-size:1rem;line-height:1.35}#report .mj-personal-today small,#report .mj-personal-today span{font-size:.8rem}
+#report .mj-snapshot,#connection{font-size:.78rem;line-height:1.45}
+#report .mj-snapshot{padding:8px;border:1px solid #d6a53a;border-radius:8px}
+#grid tbody tr.selected-row>td{box-shadow:inset 0 2px #2563eb,inset 0 -2px #2563eb}
+#grid tbody tr.selected-row .guard-link{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#grid tbody tr.selected-row>td.name{background:#dbeafe;color:#1e3a8a}
+#grid .guard-link:focus-visible,#report button:focus-visible,#cellDialog button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
+#grid .slot,#report .personal-totals{font-variant-numeric:tabular-nums}
+body.viewer-focus #grid{position:fixed!important;inset:0 0 48px!important;width:100%!important;height:auto!important;max-height:none!important;z-index:1000;overflow:auto!important;background:#fff}
+body.viewer-focus #viewerFocusExit{display:block;position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:1001;min-height:40px;padding:8px 24px;background:#16457a;color:white;border-radius:8px}
+body.viewer-focus{overflow:hidden}
+html[data-theme=dark] body.viewer-focus #grid{background:#171a20}
+html[data-theme=dark] #report .mj-personal-today{background:#173e2d;color:#a7f3c2;border-color:#37644c}
+html[data-theme=dark] #report .mj-personal-identity,html[data-theme=dark] #report .profile-legend{color:#becbd9}
+html[data-theme=dark] #grid tbody tr.selected-row>td.name{background:#243b55;color:#e2e8f0}
+html[data-theme=dark] #grid tbody tr.selected-row>td{box-shadow:inset 0 2px #7cb8ff,inset 0 -2px #7cb8ff}
+html[data-theme=dark] #connection,html[data-theme=dark] #report .mj-snapshot{background:#493719;color:#fde09a}
+@media(prefers-reduced-motion:no-preference){#report .mj-personal-today{animation:mj-viewer-enter .16s ease-out}@keyframes mj-viewer-enter{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}#report button,#viewerFocusExit{transition:background-color .12s,color .12s}}
+@media(prefers-reduced-motion:reduce){#grid{scroll-behavior:auto!important}}
+}
+@media print{.mj-personal-today,.mj-snapshot,.mj-personal-identity{display:none!important}}
