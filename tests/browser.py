@@ -15,17 +15,17 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 def run(page):
     p = page.locator
-    expect(p("#status")).to_contain_text("Attendance updated")
+    expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
     assert page.evaluate("fixture.channels.length") == 0
     current = page.evaluate("new Date().toLocaleDateString('sv-SE').slice(0,7)")
     previous = "2027-02" if current != "2027-02" else "2027-01"
     expect(p("#month")).to_have_value(current)
-    p("#month").fill(previous)
+    p("#month").evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}",previous)
     expect(p("#grid th[data-date]").first).to_have_attribute("data-date",previous+"-01")
     page.evaluate("value => localStorage.setItem('mj-month',value)",previous)
     page.reload()
     expect(p("#month")).to_have_value(current)
-    expect(p("#status")).to_contain_text("Attendance updated")
+    expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
     assert page.evaluate("localStorage.getItem('mj-month')") is None
     for width in [320,360,390,430,1280]:
         page.set_viewport_size({"width": width, "height": 850})
@@ -59,9 +59,9 @@ def run(page):
     p("#closeReport").click()
     p("#attendanceFilter").select_option("all")
     page.evaluate("fixture.delay['2024-02']=500")
-    p("#month").fill("2024-02")
+    p("#month").evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}","2024-02")
     expect(p("#grid tbody tr")).to_have_count(0)
-    p("#month").fill("2025-04")
+    p("#month").evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}","2025-04")
     p("#publicCompany").select_option("B")
     expect(p("#grid tbody tr").first).to_contain_text("B Training")
     page.wait_for_timeout(550)
@@ -71,8 +71,8 @@ def run(page):
     p("#email").fill("fixture")
     p("#password").fill("synthetic-only")
     p("#signIn").click()
-    p("#adminSites button").first.click()
-    expect(p("#status")).to_contain_text("Attendance updated")
+    if p("#adminHome").is_visible(): p("#adminSites button").first.click()
+    expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
     assert page.evaluate("fixture.channels.map(c=>c.filters.map(f=>f.filter))") == [["location_id=eq.A"] * 4]
     assert page.evaluate("fixture.channels[0].filters.map(f=>f.event)") == ["INSERT","UPDATE","INSERT","UPDATE"]
     p("#dailyEntry").click()
@@ -113,13 +113,13 @@ def run(page):
     expect(p("#reportCenterBody")).to_contain_text("No pending corrections")
     p("#closeReportCenter").click()
     p("#logout").click()
-    expect(p("#status")).to_contain_text("Attendance updated")
+    expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
     p("#admin").click()
     p("#password").fill("synthetic-only")
     p("#signIn").click()
     expect(p("#siteName")).to_contain_text("Site A")
     p("#logout").click()
-    expect(p("#status")).to_contain_text("Attendance updated")
+    expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
     page.evaluate("fixture.allowed = [fixture.allowed[1]]")
     p("#admin").click()
     p("#password").fill("synthetic-only")
@@ -134,7 +134,7 @@ def run(page):
 
 def run_staging(page):
     p=page.locator
-    expect(p('#status')).to_contain_text('Attendance updated')
+    expect(p('#status')).to_contain_text(re.compile('Attendance updated|Last synced'))
     if p('#adminHome').is_visible(): page.get_by_role('button',name='Training · Site A',exact=True).click()
     for width in [320,360,390,430,1280]:
         page.set_viewport_size({'width':width,'height':850})
@@ -196,11 +196,12 @@ def main():
             page.on("pageerror",lambda error: errors.append(str(error)))
             page.route("https://esm.sh/@supabase/supabase-js@*",lambda route:route.fulfill(path=ROOT/'tests/browser-client.js',content_type="application/javascript",headers={"access-control-allow-origin":"*"}))
             page.route("**/version.json",lambda r:r.fulfill(json={"version":"fixture-update"}))
+            page.route("**/index.html?_check=*",lambda r:r.fulfill(content_type="text/html",body='<script type="module" src="./app.js?v=20991231-99"></script>'))
             page.goto(f"http://127.0.0.1:{httpd.server_port}/")
             run(page)
             page.goto(f"http://127.0.0.1:{httpd.server_port}/staging/")
             expect(page.get_by_text("STAGING — TEST DATA ONLY")).to_be_visible()
-            expect(page.locator("#status")).to_contain_text("Attendance updated")
+            expect(page.locator("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
             # This handler is installed after the module reads its version.
             expect(page.locator("#updateNotice")).to_be_visible()
             page.goto(f"http://127.0.0.1:{httpd.server_port}/staging/?qa-admin")

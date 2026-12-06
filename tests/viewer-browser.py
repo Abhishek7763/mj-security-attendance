@@ -19,6 +19,8 @@ try:
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         p = page.locator
         expect(p("#grid tbody tr")).to_have_count(3)
+        assert [int(x) for x in p("#stats b").all_text_contents()] == [3,1,1,2]
+        assert [int(x) for x in p("#grid tfoot td.strength").all_text_contents()[3:5]] == [1,1]
         p("#search").fill("Traning")
         expect(p("#grid tbody tr")).to_have_count(3)
         p("#search").fill("MJ-00000000")
@@ -32,7 +34,10 @@ try:
         p("#viewerPersonalButton").click()
         expect(p("#report")).to_be_visible()
         p("#closeReport").click()
+        # Zoom must preserve the actual table, not just its contents.
+        page.evaluate("window.beforeZoom=document.querySelector('#grid table')")
         p("#viewerFit").click()
+        assert page.evaluate("window.beforeZoom===document.querySelector('#grid table')")
         assert 40 <= int(p("#zoom").input_value()) <= 100
         p("#viewerFocus").click()
         expect(p("#viewerFocusExit")).to_be_visible()
