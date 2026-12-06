@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
 const source=readFileSync('app.js','utf8');
 for(const file of ['app.js','owner.js','guards.js','reports.js']) {
- const s=readFileSync(file,'utf8').replace(/^import .*$/gm,'').replace(/\bexport\s+(?=async function|function|const)/g,'');
- new vm.Script('(async function(){'+s+'})',{filename:file});
+ execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 }
 const counts=source.match(/function counts\(g\)\{[^\n]+/)[0];
 const mark=source.match(/function shiftMark\(r,s\)\{[^}]+\}/)[0];
