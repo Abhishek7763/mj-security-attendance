@@ -1,0 +1,52 @@
+"""Build 53 focused synthetic public viewer browser checks."""
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+ROOT = Path(__file__).resolve().parents[1]
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
+Thread(target=server.serve_forever, daemon=True).start()
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
+        context = browser.new_context(viewport={"width":390,"height":850}, service_workers="block")
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route("https://esm.sh/@supabase/supabase-js@*",lambda route: route.fulfill(path=ROOT/"tests/browser-client.js",content_type="application/javascript",headers={"access-control-allow-origin":"*"}))
+        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        p = page.locator
+        expect(p("#grid tbody tr")).to_have_count(3)
+        p("#search").fill("Traning")
+        expect(p("#grid tbody tr")).to_have_count(3)
+        p("#search").fill("MJ-00000000")
+        expect(p("#grid tbody tr")).to_have_count(1)
+        p("#search").press("Escape")
+        p("#grid .guard-link").first.click()
+        expect(p("#report .mj-personal-today")).to_be_visible()
+        p("#remember").click()
+        p("#closeReport").click()
+        expect(p("#grid tbody tr.selected-row")).to_have_count(1)
+        p("#viewerPersonalButton").click()
+        expect(p("#report")).to_be_visible()
+        p("#closeReport").click()
+        p("#viewerFit").click()
+        assert 40 <= int(p("#zoom").input_value()) <= 100
+        p("#viewerFocus").click()
+        expect(p("#viewerFocusExit")).to_be_visible()
+        p("#viewerFocusExit").click()
+        expect(p("#viewerFocusExit")).to_be_hidden()
+        context.set_offline(True)
+        expect(p("#connection")).to_contain_text("last synced")
+        p("#viewerPersonalButton").click()
+        expect(p("#report .mj-snapshot")).to_be_visible()
+        p("#closeReport").click()
+        context.set_offline(False)
+        expect(p("#connection")).to_be_hidden(timeout=20000)
+        assert not errors, errors
+        browser.close()
+        print("Build 53 synthetic viewer browser checks passed")
+finally:
+    server.shutdown()

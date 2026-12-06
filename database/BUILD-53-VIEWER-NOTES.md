@@ -1,3 +1,5 @@
 # Build 53 — viewer experience candidate
 
 Public and admin data paths and database schema remain unchanged. Existing controls reused. Offline read is intentionally in-memory and same public location/month only; no protected-link, admin, or persistent attendance cache. Offline reload is not supported. Public ID search works only when an employee code is actually supplied by the existing endpoint. Existing release/backup gates remain open. Fit has a minimum 40% zoom for legibility. Build compares newer dated HTML module versions and removes completed update marker; no automatic reload. Syntax checks (imports stripped for parser), unique HTML IDs and 25 synthetic helper assertions passed in connector runtime before candidate push; browser, full CI and deployment are not yet verified. Production main and database remain unchanged until review.
+
+Follow-up: preserve exact admin search semantics (bulk selection consistency), mark public snapshot stale immediately on disconnect, and add targeted synthetic browser coverage. Browser execution remains pending. No database or production main changes.
