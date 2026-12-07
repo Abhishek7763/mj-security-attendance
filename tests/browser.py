@@ -136,8 +136,9 @@ def run(page):
 
 def run_staging(page):
     p=page.locator
+    expect(p('#adminHome')).to_be_visible()
+    page.get_by_role('button',name='Training · Site A',exact=True).click()
     expect(p('#status')).to_contain_text(re.compile('Attendance updated|Last synced'))
-    if p('#adminHome').is_visible(): page.get_by_role('button',name='Training · Site A',exact=True).click()
     for width in [320,360,390,430,1280]:
         page.set_viewport_size({'width':width,'height':850})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width

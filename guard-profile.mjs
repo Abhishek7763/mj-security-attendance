@@ -41,7 +41,7 @@ export async function mountGuardProfile(db,host,g,{admin=false,publicAllowed=fal
  }catch{if(current())host.replaceChildren(el('p','Profile temporarily unavailable','mj-profile-note'))}
 }
 async function decode(file){
- if(!file||file.size>20*1024*1024||!/^image\/(jpeg|png|webp|avif|heic|heif|gif|bmp)$/i.test(file.type))throw Error('Choose a supported image up to 20 MB.');
+ if(!file||file.size>20*1024*1024||!file.size||!( /^image\/(jpeg|png|webp|avif|heic|heif|gif|bmp)$/i.test(file.type)||(!file.type&&/\.(jpe?g|png|webp|avif|heic|heif|gif|bmp)$/i.test(file.name))))throw Error('Choose a supported image up to 20 MB.');
  let image;
  try{image=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{
   const url=URL.createObjectURL(file);try{image=new Image();image.src=url;await image.decode()}catch{throw Error('This photo format cannot be opened on this device. Try JPG or PNG.')}finally{URL.revokeObjectURL(url)}
@@ -53,8 +53,8 @@ async function decode(file){
 export async function optimize(image,x=.5,y=.5){
  const canvas=document.createElement('canvas');const width=image.width||image.naturalWidth,height=image.height||image.naturalHeight;
  const rect=cropRect(width,height,x,y);
- for(const size of [256,224,192,160]){
-  canvas.width=canvas.height=size;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.drawImage(image,...rect,0,0,size,size);
+ for(const size of [...new Set([256,224,192,160].map(n=>Math.min(n,Math.floor(rect[2]))))]){
+  canvas.width=canvas.height=size;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(image,...rect,0,0,size,size);
   for(const q of [.82,.72,.62,.52,.42,.32]){
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));
    if(!blob||blob.type!=='image/webp')throw Error('WebP compression is not supported on this browser.');
@@ -68,7 +68,7 @@ export async function editGuardProfile(db,g,isActive=()=>true){
  const old=await read(db,g.employee_code);if(!isActive())return;
  const d=el('dialog','','mj-profile-editor'),form=el('form');form.noValidate=true;
  const heading=el('h2',g.name),photo=el('div','','mj-profile-preview'),message=el('p','','mj-profile-note');message.setAttribute('role','status');
- let data=old?.photo_webp||null,image=null,generation=0,processing=false,saving=false;
+ let data=old?.photo_webp||null,image=null,generation=0,processing=false,saving=false,photoFailed=false,saved=false;
  const refresh=()=>photo.replaceChildren(avatar(g,data));
  refresh();
  const field=(label,type,value)=>{const l=el('label',label),i=el('input');i.type=type;i.value=value||'';l.append(i);form.append(l);return i};
@@ -78,26 +78,28 @@ export async function editGuardProfile(db,g,isActive=()=>true){
  const slider=label=>{const l=el('label',label),i=el('input');i.type='range';i.min=0;i.max=100;i.value=50;l.append(i);crop.append(l);return i};
  const x=slider('Horizontal crop'),y=slider('Vertical crop');form.append(crop);
  const remove=el('button','Remove photo');remove.type='button';form.append(remove);
- const mobile=field('Mobile number','tel',old?.mobile),email=field('Email / Gmail','email',old?.email);
+ const mobile=field('Mobile number','tel',old?.mobile),email=field('Email / Gmail','email',old?.email);mobile.autocomplete='off';mobile.inputMode='tel';mobile.maxLength=30;email.autocomplete='off';email.maxLength=254;
  const consent=(label,value)=>{const l=el('label','','mj-profile-consent'),i=el('input');i.type='checkbox';i.checked=!!value;l.append(i,document.createTextNode(label));form.append(l);return i};
  const shareContact=consent('Guard agrees to publish phone and email on the public internet',old?.share_contact),sharePhoto=consent('Guard agrees to publish photo on the public internet',old?.share_photo);
  const actions=el('div','','mj-profile-actions'),save=el('button','Save profile'),close=el('button','Cancel');save.type='submit';close.type='button';actions.append(save,close);form.append(message,actions);d.append(form);
- const setBusy=()=>{save.disabled=processing||saving;input.disabled=saving;remove.disabled=saving;x.disabled=saving;y.disabled=saving;close.disabled=saving};
- async function makePhoto(){if(!image)return;const token=++generation;processing=true;setBusy();try{const value=await optimize(image,Number(x.value)/100,Number(y.value)/100);if(token!==generation||!d.open)return;data=value;refresh();message.textContent='Compressed photo ready · '+Math.round((data.length-23)*.75/1024)+' KB'}catch(e){if(token===generation)message.textContent=e.message}finally{if(token===generation){processing=false;setBusy()}}}
- input.onchange=async()=>{const token=++generation;processing=true;setBusy();try{const decoded=await decode(input.files[0]);if(token!==generation||!d.open){decoded.close?.();return}image?.close?.();image=decoded;x.value=y.value=50;crop.hidden=false;await makePhoto()}catch(e){if(token===generation){message.textContent=e.message;processing=false;setBusy()}}};
+ const dirty=()=>mobile.value!==(old?.mobile||'')||email.value!==(old?.email||'')||data!==(old?.photo_webp||null)||shareContact.checked!==!!old?.share_contact||sharePhoto.checked!==!!old?.share_photo||processing||photoFailed;
+ const setBusy=()=>{save.disabled=processing||saving||photoFailed;input.disabled=saving;remove.disabled=saving;x.disabled=saving||processing;y.disabled=saving||processing;close.disabled=saving;mobile.disabled=email.disabled=shareContact.disabled=sharePhoto.disabled=saving;save.textContent=saving?'Saving…':processing?'Compressing…':'Save profile';form.setAttribute('aria-busy',String(saving||processing))};
+ async function makePhoto(){if(!image)return;const token=++generation;processing=true;photoFailed=false;setBusy();try{const value=await optimize(image,Number(x.value)/100,Number(y.value)/100);if(token!==generation||!d.open)return;data=value;refresh();message.textContent='Compressed photo ready · '+Math.round((data.length-23)*.75/1024)+' KB'}catch(e){if(token===generation){photoFailed=true;message.textContent=e.message+' Select another photo or remove it before saving.'}}finally{if(token===generation){processing=false;setBusy()}}}
+ input.onchange=async()=>{if(!input.files?.length)return;const token=++generation;processing=true;photoFailed=false;setBusy();try{const decoded=await decode(input.files[0]);if(token!==generation||!d.open){decoded.close?.();return}image?.close?.();image=decoded;x.value=y.value=50;crop.hidden=false;await makePhoto()}catch(e){if(token===generation){photoFailed=true;message.textContent=e.message+' Select another photo or remove it before saving.';processing=false;setBusy()}}};
  x.onchange=y.onchange=makePhoto;
- remove.onclick=()=>{++generation;image?.close?.();image=null;data=null;input.value='';crop.hidden=true;processing=false;refresh();setBusy();message.textContent='Photo will be removed when saved.'};
- close.onclick=()=>d.close();d.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
- form.onsubmit=async e=>{e.preventDefault();if(saving||processing||!isActive())return;
+ remove.onclick=()=>{++generation;image?.close?.();image=null;data=null;input.value='';crop.hidden=true;processing=false;photoFailed=false;refresh();setBusy();message.textContent='Photo will be removed when saved.'};
+ const mayClose=()=>!saving&&(!dirty()||confirm('Discard unsaved profile changes?'));close.onclick=()=>{if(mayClose())d.close()};d.addEventListener('cancel',e=>{if(!mayClose())e.preventDefault()});
+ form.onsubmit=async e=>{e.preventDefault();if(saving||processing||photoFailed||!isActive())return;
  try{saving=true;setBusy();const m=normalizeMobile(mobile.value),mail=normalizeEmail(email.value);
   if(m&&m!==old?.mobile){const matches=err(await db.from('guard_contact_profiles').select('employee_code').eq('mobile',m).neq('employee_code',g.employee_code).limit(1));if(matches?.length&&!confirm('This mobile number is already used by another profile you can manage. Save anyway?'))return;}
-  if((shareContact.checked||sharePhoto.checked)&&(!old?.share_contact&&shareContact.checked||!old?.share_photo&&sharePhoto.checked)&&!confirm('Confirm the guard has explicitly agreed to publish these details on the public internet.'))return;
+  const contactConsent=shareContact.checked&&!!(m||mail),photoConsent=sharePhoto.checked&&!!data;
+  if((contactConsent&&(!old?.share_contact||m!==(old?.mobile||null)||mail!==(old?.email||null))||photoConsent&&(!old?.share_photo||data!==(old?.photo_webp||null)))&&!confirm('Confirm the guard explicitly agreed to publish these updated details on the public internet.'))return;
   if(!isActive()||!d.open)return;message.textContent='Saving profile…';
-  const value={employee_code:g.employee_code,mobile:m,email:mail,photo_webp:data,share_contact:shareContact.checked,share_photo:sharePhoto.checked,revision:crypto.randomUUID()};
+  const value={employee_code:g.employee_code,mobile:m,email:mail,photo_webp:data,share_contact:contactConsent,share_photo:photoConsent,revision:crypto.randomUUID()};
   let q=db.from('guard_contact_profiles');q=old?q.update(Object.fromEntries(Object.entries(value).filter(([key])=>key!=='employee_code'))).eq('employee_code',g.employee_code).eq('revision',old.revision):q.insert(value);
   const result=err(await q.select('revision').single());if(!result)throw Error('Profile changed or access expired. Reopen and retry.');
-  d.close();
- }catch(e){message.textContent=e.message||'Profile not saved. Try again.'}finally{saving=false;setBusy()}};
+  saved=true;d.close();
+ }catch(e){message.textContent=e.code==='PGRST116'||e.code==='23505'?'Profile changed or access expired. Reopen and try again.':e.message||'Profile not saved. Try again.'}finally{saving=false;setBusy()}};
  document.body.append(d);d.showModal();
- await new Promise(resolve=>d.addEventListener('close',()=>{++generation;image?.close?.();d.remove();resolve()},{once:true}));
+ await new Promise(resolve=>d.addEventListener('close',()=>{++generation;image?.close?.();d.remove();resolve()},{once:true}));return saved;
 }

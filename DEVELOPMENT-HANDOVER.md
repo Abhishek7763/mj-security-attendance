@@ -194,3 +194,7 @@ Owner reported successful attendance save, offline/reconnect, Realtime, admin pe
 ## Build 55 — Guard contact profile activation (2026-12-07)
 - Separate RLS profile table keyed by employee code, optional phone/email and compressed photo, public sharing opt-in; existing attendance register payload unchanged.
 - Staging and production migration/Edge Function deployed; hosted staging synthetic privacy tests passed; test fixtures removed. Production 27 guards and 835 attendance rows unchanged at activation. Full live browser verification and legacy regression remain pending. See `database/BUILD-55-PROFILE-NOTES.md` for evidence and limitations.
+
+
+## Build 56 — Profile stability polish (2026-12-07)
+- No schema/backend changes or new data fields. Photo encode/decode failures prevent accidental saving; old image stays untouched until successful save. Reconfirm consent if shared content changes; empty fields clear corresponding consent. Save feedback, duplicate click guard, cancel confirmation, mobile input/preview/accessibility polish and small-image no-upscale optimization. Staging legacy test opens location before checking loaded status. Candidate CI and live verification reported separately.
