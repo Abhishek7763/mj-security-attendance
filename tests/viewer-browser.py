@@ -21,6 +21,11 @@ try:
         expect(p("#grid tbody tr")).to_have_count(3)
         assert [int(x) for x in p("#stats b").all_text_contents()] == [3,1,1,2]
         assert [int(x) for x in p("#grid tfoot td.strength").all_text_contents()[3:5]] == [1,1]
+        page.evaluate("window.beforeCell=document.querySelector(\'#grid tbody tr td.slot\');window.fixture.firstDay=\'A\';document.querySelector(\'#refresh\').click()")
+        expect(p("#grid tbody tr td.slot").first).to_have_text("A")
+        assert page.evaluate("beforeCell===document.querySelector(\'#grid tbody tr td.slot\')")
+        page.evaluate("fixture.firstDay=\'P\';fixture.failPublicOnce=true;document.querySelector(\'#refresh\').click()")
+        expect(p("#grid tbody tr td.slot").first).to_have_text("P")
         p("#search").fill("Traning")
         expect(p("#grid tbody tr")).to_have_count(3)
         p("#search").fill("MJ-00000000")

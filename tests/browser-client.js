@@ -48,14 +48,16 @@ export function createClient() {
     },
     auth: {onAuthStateChange(){},getUser: async () => result({user}), signOut: async () => {user = null;},
       signInWithPassword: async () => { user = {id:'training-account'}; return result({user}); }},
-    functions: {invoke: async (name, {body}) => {
+    functions: {invoke: async (name, {body,signal}) => {
       window.fixture.reads++;
       if(name==='guard-public-profile'){window.fixture.profileReads=(window.fixture.profileReads||0)+1;if(window.fixture.profileFail)return {error:{message:'Synthetic profile failure'}};return result(null)}
       if (body.action === 'public_list') return result({sites});
-      await new Promise(r => setTimeout(r, window.fixture.delay[body.month] || 0));
+      await new Promise(r => {const cancel=()=>{clearTimeout(timer);window.fixture.aborts=(window.fixture.aborts||0)+1;r()};const timer=setTimeout(()=>{signal?.removeEventListener('abort',cancel);r()},window.fixture.delay[body.month]||0);signal?.addEventListener('abort',cancel,{once:true})});
+      if(signal?.aborted)return {error:{name:'FunctionsFetchError'}};
+      if(window.fixture.failPublicOnce){window.fixture.failPublicOnce=false;return {error:{name:'FunctionsFetchError'}}}
       const guards = guardList(body.site);
       return result({site: sites.find(s => s.id === body.site), guards,
-        attendance: [{guard_id: guards[0].id, duty_date:body.month + '-01', day_status:'P', night_status:'P', ot_shift:'night'}]});
+        attendance: [{guard_id: guards[0].id, duty_date:body.month + '-01', day_status:window.fixture.firstDay||'P', night_status:'P', ot_shift:'night'}]});
     }},
     channel(name) {
       const channel = {name, filters: [], on(_,filter,cb){channel.filters.push(filter);channel.notify=cb;return channel;},subscribe(){return channel;}};

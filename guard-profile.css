@@ -44,3 +44,6 @@ html[data-theme=dark] .mj-profile-loading-avatar{background:#304155}
 @media(prefers-reduced-motion:reduce){#report[open],.mj-profile-body,.mj-profile-loading-avatar{animation:none!important}}
 }
 @media print{#closeReport,.mj-guard-profile{display:none!important}.mj-report-header{position:static!important}}
+
+/* Build 58: preserve existing design while limiting layout shifts and motion. */
+@media screen{#report .mj-guard-profile{min-height:112px}#report .mj-profile-error{min-height:90px}#report .calendar-day{line-height:1.2;touch-action:manipulation}#report .calendar-day small{font-size:.72rem;line-height:1.1}#report .calendar-day strong{font-size:.87rem}#report .mj-profile-value a{min-width:0}#report .mj-profile-value a:active{opacity:.75}#grid .slot[tabindex]:active,#report .calendar-day:active{outline:2px solid #2563eb;outline-offset:-2px}html[data-theme=dark] #report .mj-report-header #closeReport{border-color:var(--mj-polish-border)}@media(max-width:360px){#report .mj-guard-profile{min-height:94px}#report .mj-profile-error{min-height:72px}}@media(prefers-reduced-motion:reduce),(update:slow){#report *,#report[open]{animation:none!important;transition:none!important}button:active{transform:none}}}
