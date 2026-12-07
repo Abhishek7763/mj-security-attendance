@@ -106,6 +106,7 @@ def run(page):
     p("#grid .guard-link").first.click()
     p("#report .calendar-day").first.click()
     page.on("dialog",lambda dialog: dialog.accept("Check the night shift") if dialog.type == "prompt" else dialog.accept())
+    p("#personalActions .personal-more summary").click()
     p("#mistake").click()
     p("#closeReport").click()
     p("#siteReports").click()
