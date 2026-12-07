@@ -1,0 +1,102 @@
+// Build 55: one small, private profile per stable employee code. No register prefetch.
+export const PHOTO_MAX=40960, PHOTO_TARGET=30720, PHOTO_EDGE=256;
+export function normalizeMobile(value){
+ const v=String(value??'').trim().replace(/[\s()-]/g,'');
+ if(!v)return null;
+ const n=/^[6-9]\d{9}$/.test(v)?'+91'+v:v;
+ if(!/^\+[1-9]\d{7,14}$/.test(n))throw Error('Enter a valid mobile number, including country code.');
+ return n;
+}
+export function normalizeEmail(value){
+ const v=String(value??'').trim();
+ if(!v)return null;
+ if(v.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))throw Error('Enter a valid email address.');
+ return v;
+}
+export function cropRect(width,height,x=.5,y=.5){
+ if(!(width>0&&height>0))throw Error('Invalid photo dimensions');
+ const side=Math.min(width,height),clamp=v=>Math.max(0,Math.min(1,v));
+ return [(width-side)*clamp(x),(height-side)*clamp(y),side,side];
+}
+export function validPhoto(value){return typeof value==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)&&value.length<=54638&&Math.floor((value.length-23)*3/4)<=PHOTO_MAX}
+function el(tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+const err=r=>{if(r.error)throw r.error;return r.data};
+const codeOk=c=>typeof c==='string'&&/^MJ-\d{8,}$/.test(c);
+const read=async(db,code)=>err(await db.from('guard_contact_profiles').select('employee_code,mobile,email,photo_webp,share_contact,share_photo,revision').eq('employee_code',code).maybeSingle());
+function avatar(g,src){const box=el('div','','mj-profile-avatar');const fallback=el('span',g.name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase());box.append(fallback);if(validPhoto(src)){const img=el('img');img.alt='Guard profile photo';img.width=80;img.height=80;img.decoding='async';img.onload=()=>{fallback.hidden=true};img.onerror=()=>{img.remove();fallback.hidden=false};img.src=src;box.append(img)}return box}
+function detail(label,value,link){const row=el('div','','mj-profile-detail');row.append(el('small',label));if(link&&value){const a=el('a',value);a.href=link;row.append(a)}else row.append(el('span',value||'Not provided'));return row}
+export async function mountGuardProfile(db,host,g,{admin=false,publicAllowed=false,current=()=>true}={}){
+ host.replaceChildren(el('p','Loading profile…','mj-profile-note'));
+ let row=null;
+ try{
+  if(admin&&codeOk(g.employee_code))row=await read(db,g.employee_code);
+  else if(publicAllowed)row=err(await db.functions.invoke('guard-public-profile',{body:{guard:g.id}}));
+  if(!current())return;
+  const contactVisible=admin||row?.share_contact===true,photoVisible=admin||row?.share_photo===true;
+  const body=el('div','','mj-profile-body');body.append(avatar(g,photoVisible?row?.photo_webp:null));
+  const fields=el('div','','mj-profile-fields');
+  const hidden=admin||publicAllowed&&!row?'Not provided':'Not shared';
+  fields.append(detail('Mobile',contactVisible?row?.mobile||null:hidden,contactVisible&&row?.mobile?'tel:'+row.mobile:null),detail('Email / Gmail',contactVisible?row?.email||null:hidden,contactVisible&&row?.email?'mailto:'+row.email:null));
+  body.append(fields);host.replaceChildren(body);
+ }catch{if(current())host.replaceChildren(el('p','Profile temporarily unavailable','mj-profile-note'))}
+}
+async function decode(file){
+ if(!file||file.size>20*1024*1024||!/^image\/(jpeg|png|webp|avif|heic|heif|gif|bmp)$/i.test(file.type))throw Error('Choose a supported image up to 20 MB.');
+ let image;
+ try{image=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{
+  const url=URL.createObjectURL(file);try{image=new Image();image.src=url;await image.decode()}catch{throw Error('This photo format cannot be opened on this device. Try JPG or PNG.')}finally{URL.revokeObjectURL(url)}
+ }
+ const width=image.width||image.naturalWidth,height=image.height||image.naturalHeight;
+ if(width*height>60_000_000||!width||!height){image.close?.();throw Error('Photo resolution too large. Choose a smaller image.')}
+ return image;
+}
+async function optimize(image,x,y){
+ const canvas=document.createElement('canvas');const width=image.width||image.naturalWidth,height=image.height||image.naturalHeight;
+ const rect=cropRect(width,height,x,y);
+ for(const size of [256,224,192,160]){
+  canvas.width=canvas.height=size;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.drawImage(image,...rect,0,0,size,size);
+  for(const q of [.82,.72,.62,.52,.42,.32]){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));
+   if(!blob||blob.type!=='image/webp')throw Error('WebP compression is not supported on this browser.');
+   if(blob.size<=PHOTO_TARGET){const data=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)});if(!validPhoto(data))throw Error('Photo validation failed');return data}
+  }
+ }
+ throw Error('Could not compress this photo. Try another image.');
+}
+export async function editGuardProfile(db,g,isActive=()=>true){
+ if(!codeOk(g.employee_code))throw Error('Employee ID not mapped. Contact Super Admin.');
+ const old=await read(db,g.employee_code);if(!isActive())return;
+ const d=el('dialog','','mj-profile-editor'),form=el('form');form.noValidate=true;
+ const heading=el('h2',g.name),photo=el('div','','mj-profile-preview'),message=el('p','','mj-profile-note');message.setAttribute('role','status');
+ let data=old?.photo_webp||null,image=null,generation=0,processing=false,saving=false;
+ const refresh=()=>photo.replaceChildren(avatar(g,data));
+ refresh();
+ const field=(label,type,value)=>{const l=el('label',label),i=el('input');i.type=type;i.value=value||'';l.append(i);form.append(l);return i};
+ form.append(heading,photo);
+ const input=field('Profile photo','file');input.accept='image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp';
+ const crop=el('div','','mj-profile-crop');crop.hidden=true;
+ const slider=label=>{const l=el('label',label),i=el('input');i.type='range';i.min=0;i.max=100;i.value=50;l.append(i);crop.append(l);return i};
+ const x=slider('Horizontal crop'),y=slider('Vertical crop');form.append(crop);
+ const remove=el('button','Remove photo');remove.type='button';form.append(remove);
+ const mobile=field('Mobile number','tel',old?.mobile),email=field('Email / Gmail','email',old?.email);
+ const consent=(label,value)=>{const l=el('label','','mj-profile-consent'),i=el('input');i.type='checkbox';i.checked=!!value;l.append(i,document.createTextNode(label));form.append(l);return i};
+ const shareContact=consent('Guard agrees to publish phone and email on the public internet',old?.share_contact),sharePhoto=consent('Guard agrees to publish photo on the public internet',old?.share_photo);
+ const actions=el('div','','mj-profile-actions'),save=el('button','Save profile'),close=el('button','Cancel');save.type='submit';close.type='button';actions.append(save,close);form.append(message,actions);d.append(form);
+ const setBusy=()=>{save.disabled=processing||saving;input.disabled=saving;remove.disabled=saving;x.disabled=saving;y.disabled=saving;close.disabled=saving};
+ async function makePhoto(){if(!image)return;const token=++generation;processing=true;setBusy();try{const value=await optimize(image,Number(x.value)/100,Number(y.value)/100);if(token!==generation||!d.open)return;data=value;refresh();message.textContent='Compressed photo ready · '+Math.round((data.length-23)*.75/1024)+' KB'}catch(e){if(token===generation)message.textContent=e.message}finally{if(token===generation){processing=false;setBusy()}}}
+ input.onchange=async()=>{const token=++generation;processing=true;setBusy();try{const decoded=await decode(input.files[0]);if(token!==generation||!d.open){decoded.close?.();return}image?.close?.();image=decoded;x.value=y.value=50;crop.hidden=false;await makePhoto()}catch(e){if(token===generation){message.textContent=e.message;processing=false;setBusy()}}};
+ x.onchange=y.onchange=makePhoto;
+ remove.onclick=()=>{++generation;image?.close?.();image=null;data=null;input.value='';crop.hidden=true;processing=false;refresh();setBusy();message.textContent='Photo will be removed when saved.'};
+ close.onclick=()=>d.close();d.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
+ form.onsubmit=async e=>{e.preventDefault();if(saving||processing||!isActive())return;
+ try{const m=normalizeMobile(mobile.value),mail=normalizeEmail(email.value);
+  if((shareContact.checked||sharePhoto.checked)&&(!old?.share_contact&&shareContact.checked||!old?.share_photo&&sharePhoto.checked)&&!confirm('Confirm the guard has explicitly agreed to publish these details on the public internet.'))return;
+  saving=true;setBusy();message.textContent='Saving profile…';
+  const value={employee_code:g.employee_code,mobile:m,email:mail,photo_webp:data,share_contact:shareContact.checked,share_photo:sharePhoto.checked,revision:crypto.randomUUID()};
+  let q=db.from('guard_contact_profiles');q=old?q.update(Object.fromEntries(Object.entries(value).filter(([key])=>key!=='employee_code'))).eq('employee_code',g.employee_code).eq('revision',old.revision):q.insert(value);
+  const result=err(await q.select('revision').single());if(!result)throw Error('Profile changed or access expired. Reopen and retry.');
+  d.close();
+ }catch(e){message.textContent=e.message||'Profile not saved. Try again.'}finally{saving=false;setBusy()}};
+ document.body.append(d);d.showModal();
+ await new Promise(resolve=>d.addEventListener('close',()=>{++generation;image?.close?.();d.remove();resolve()},{once:true}));
+}

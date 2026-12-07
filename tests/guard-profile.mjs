@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {normalizeMobile,normalizeEmail,cropRect,validPhoto} from '../guard-profile.mjs';
+assert.equal(normalizeMobile('98765 43210'),'+919876543210');
+assert.equal(normalizeMobile('+91 9876543210'),'+919876543210');
+assert.equal(normalizeMobile(''),null);
+assert.throws(()=>normalizeMobile('123'));
+assert.equal(normalizeEmail(' test@example.com '),'test@example.com');
+assert.equal(normalizeEmail(''),null);
+assert.throws(()=>normalizeEmail('bad@'));
+assert.deepEqual(cropRect(4000,3000),[500,0,3000,3000]);
+assert.deepEqual(cropRect(3000,4000,0,1),[0,1000,3000,3000]);
+assert.throws(()=>cropRect(0,2));
+assert.equal(validPhoto('data:image/svg+xml;base64,AAAA'),false);
+assert.equal(validPhoto('data:image/webp;base64,AAAA'),true);
+assert.equal(validPhoto('data:image/webp;base64,'+'A'.repeat(60000)),false);
+console.log('Guard profile validation checks passed');
