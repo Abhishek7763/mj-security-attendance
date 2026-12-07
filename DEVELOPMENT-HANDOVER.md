@@ -189,3 +189,8 @@ Avoid repeated identical status DOM writes and skip version checks while offline
 
 ## Build 48 — user acceptance and feature freeze
 Owner reported successful attendance save, offline/reconnect, Realtime, admin permission, report, and mobile/desktop testing. These are user-reported acceptance results, not independently instrumented tests. Feature freeze requested. Remaining gates: exact CI/deployment verification, final security review, private encrypted backup activation, hosted recovery and failure notification. No stable release claimed.
+
+
+## Build 55 — Guard contact profile activation (2026-12-07)
+- Separate RLS profile table keyed by employee code, optional phone/email and compressed photo, public sharing opt-in; existing attendance register payload unchanged.
+- Staging and production migration/Edge Function deployed; hosted staging synthetic privacy tests passed; test fixtures removed. Production 27 guards and 835 attendance rows unchanged at activation. Full live browser verification and legacy regression remain pending. See `database/BUILD-55-PROFILE-NOTES.md` for evidence and limitations.

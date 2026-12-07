@@ -3,6 +3,11 @@ on:
   push:
     branches: [build-55-guard-profile]
   workflow_dispatch:
+    inputs:
+      synthetic_fixtures:
+        description: 'Synthetic Build 55 fixture rows have been deliberately seeded in staging'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -14,3 +19,5 @@ jobs:
         with:
           node-version: 24
       - run: node tests/staging-profile-smoke.mjs
+        env:
+          MJ_TEST_PROFILE_FIXTURES: ${{ inputs.synthetic_fixtures && '1' || '0' }}
