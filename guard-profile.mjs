@@ -35,7 +35,7 @@ export async function mountGuardProfile(db,host,g,{admin=false,publicAllowed=fal
   const contactVisible=admin||row?.share_contact===true,photoVisible=admin||row?.share_photo===true;
   const body=el('div','','mj-profile-body');body.append(avatar(g,photoVisible?row?.photo_webp:null));
   const fields=el('div','','mj-profile-fields');
-  const hidden=admin||publicAllowed&&!row?'Not provided':'Not shared';
+  const hidden=admin?'Not provided':publicAllowed&&!row?'Not provided / not shared':'Not shared';
   fields.append(detail('Mobile',contactVisible?row?.mobile||null:hidden,contactVisible&&row?.mobile?'tel:'+row.mobile:null),detail('Email / Gmail',contactVisible?row?.email||null:hidden,contactVisible&&row?.email?'mailto:'+row.email:null));
   body.append(fields);host.replaceChildren(body);
  }catch{if(current())host.replaceChildren(el('p','Profile temporarily unavailable','mj-profile-note'))}
@@ -50,7 +50,7 @@ async function decode(file){
  if(width*height>60_000_000||!width||!height){image.close?.();throw Error('Photo resolution too large. Choose a smaller image.')}
  return image;
 }
-async function optimize(image,x,y){
+export async function optimize(image,x=.5,y=.5){
  const canvas=document.createElement('canvas');const width=image.width||image.naturalWidth,height=image.height||image.naturalHeight;
  const rect=cropRect(width,height,x,y);
  for(const size of [256,224,192,160]){
@@ -89,9 +89,10 @@ export async function editGuardProfile(db,g,isActive=()=>true){
  remove.onclick=()=>{++generation;image?.close?.();image=null;data=null;input.value='';crop.hidden=true;processing=false;refresh();setBusy();message.textContent='Photo will be removed when saved.'};
  close.onclick=()=>d.close();d.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
  form.onsubmit=async e=>{e.preventDefault();if(saving||processing||!isActive())return;
- try{const m=normalizeMobile(mobile.value),mail=normalizeEmail(email.value);
+ try{saving=true;setBusy();const m=normalizeMobile(mobile.value),mail=normalizeEmail(email.value);
+  if(m&&m!==old?.mobile){const matches=err(await db.from('guard_contact_profiles').select('employee_code').eq('mobile',m).neq('employee_code',g.employee_code).limit(1));if(matches?.length&&!confirm('This mobile number is already used by another profile you can manage. Save anyway?'))return;}
   if((shareContact.checked||sharePhoto.checked)&&(!old?.share_contact&&shareContact.checked||!old?.share_photo&&sharePhoto.checked)&&!confirm('Confirm the guard has explicitly agreed to publish these details on the public internet.'))return;
-  saving=true;setBusy();message.textContent='Saving profile…';
+  if(!isActive()||!d.open)return;message.textContent='Saving profile…';
   const value={employee_code:g.employee_code,mobile:m,email:mail,photo_webp:data,share_contact:shareContact.checked,share_photo:sharePhoto.checked,revision:crypto.randomUUID()};
   let q=db.from('guard_contact_profiles');q=old?q.update(Object.fromEntries(Object.entries(value).filter(([key])=>key!=='employee_code'))).eq('employee_code',g.employee_code).eq('revision',old.revision):q.insert(value);
   const result=err(await q.select('revision').single());if(!result)throw Error('Profile changed or access expired. Reopen and retry.');

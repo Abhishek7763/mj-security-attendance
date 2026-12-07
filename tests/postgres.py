@@ -55,6 +55,20 @@ def exercise(db):
         with as_admin(db,ua) as one, as_admin(db,ub) as two:
             assert one.execute("select id from guards").fetchall()==[(ga,)]
             assert two.execute("select id from guards").fetchall()==[(gb,)]
+            # Build 55 contact profiles: synthetic data only.
+            code = one.execute("select employee_code from guards where id=%s",(ga,)).fetchone()[0]
+            one.execute("insert into guard_contact_profiles(employee_code,mobile,email) values(%s,%s,%s)",(code,'+919876543210','test@example.invalid'))
+            assert one.execute("select mobile,share_contact,share_photo from guard_contact_profiles").fetchall()==[('+919876543210',False,False)]
+            assert two.execute("select mobile from guard_contact_profiles").fetchall()==[]
+            assert two.execute("update guard_contact_profiles set mobile='+919111111111' where employee_code=%s",(code,)).rowcount==0
+            rejected('42501',lambda:two.execute("insert into guard_contact_profiles(employee_code) values(%s)",(code,)))
+            rejected('42501',lambda:one.execute("update guard_contact_profiles set employee_code='MJ-99999999' where employee_code=%s",(code,)))
+            with connect(db) as anon:
+                anon.execute("set role anon")
+                rejected('42501',lambda:anon.execute("select * from guard_contact_profiles"))
+            root.execute("update location_memberships set can_guards=false where user_id=%s",(ua,))
+            assert one.execute("select mobile from guard_contact_profiles").fetchall()==[]
+            root.execute("update location_memberships set can_guards=true where user_id=%s",(ua,))
             rejected('42501',lambda:save(two,a,change(ga,'2025-02-01','P')))
             rejected('P0001',lambda:save(one,a,change(gb,'2025-02-01','P')))
             rejected('P0001',lambda:save(one,a,change(ga,'2024-12-01','P')))

@@ -32,4 +32,17 @@ create policy guard_contact_update on public.guard_contact_profiles for update t
 -- Disallow identity reassignment through the API, even if the admin manages both sites.
 revoke update on public.guard_contact_profiles from authenticated;
 grant update(mobile,email,photo_webp,share_contact,share_photo,revision) on public.guard_contact_profiles to authenticated;
+-- Existing permanent guard deletion also removes the contact only when no duty period remains.
+create function private.mj_delete_unused_guard_profile() returns trigger
+language plpgsql security definer set search_path='' as $
+begin
+ if not exists(select 1 from public.guards g where g.employee_code=old.employee_code) then
+   delete from public.guard_contact_profiles p where p.employee_code=old.employee_code;
+ end if;
+ return old;
+end
+$;
+revoke all on function private.mj_delete_unused_guard_profile() from public,anon,authenticated;
+create trigger mj_guard_profile_cleanup after delete on public.guards
+for each row execute function private.mj_delete_unused_guard_profile();
 commit;
