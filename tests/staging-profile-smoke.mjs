@@ -13,11 +13,13 @@ async function post(name,body){
 }
 assert.equal(await post('guard-public-profile',{guard:'invalid'}),null);
 assert.equal(await post('guard-public-profile',{guard:'00000000-0000-0000-0000-000000000000'}),null);
-const sites=await post('view-attendance',{action:'public_list'});
-let tested=0;
-for(const site of sites.sites??[]){
- const month=new Date().toISOString().slice(0,7);
- const data=await post('view-attendance',{action:'public_read',site:site.id,month});
- for(const guard of data.guards??[]){assert.equal(await post('guard-public-profile',{guard:guard.id}),null);tested++;}
-}
-console.log('Staging public profile smoke passed, existing public guards checked:',tested);
+// Only the deliberately synthetic Build 55 staging fixtures are inspected.
+const prefix='55f00000-0000-4000-8000-0000000000';
+assert.equal(await post('guard-public-profile',{guard:prefix+'11'}),null);
+const contact=await post('guard-public-profile',{guard:prefix+'12'});
+assert.equal(contact.share_contact,true);assert.equal(contact.share_photo,false);
+assert.equal(contact.mobile,'+12025550123');assert.equal(contact.email,'build55@example.invalid');assert.equal(contact.photo_webp,null);
+const photo=await post('guard-public-profile',{guard:prefix+'13'});
+assert.equal(photo.share_contact,false);assert.equal(photo.share_photo,true);
+assert.equal(photo.mobile,null);assert.equal(photo.email,null);assert.match(photo.photo_webp,/^data:image\/webp;base64,/);
+console.log('Hosted staging privacy assertions passed: private, contact-only, photo-only, unknown guard, invalid ID and no-store.');

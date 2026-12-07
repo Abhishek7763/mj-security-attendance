@@ -131,7 +131,7 @@ def run(page):
     p("#backSites").click()
     assert page.evaluate("fixture.channels.length") == 0
     page.emulate_media(reduced_motion="reduce")
-    assert page.locator(".register-skeleton i").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
+    assert page.locator(".loading-shimmer i").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
     assert page.locator(".loading-ring").evaluate("e=>getComputedStyle(e,'::before').animationName") == "none"
 
 def run_staging(page):
