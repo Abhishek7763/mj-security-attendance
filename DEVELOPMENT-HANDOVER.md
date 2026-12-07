@@ -198,3 +198,7 @@ Owner reported successful attendance save, offline/reconnect, Realtime, admin pe
 
 ## Build 56 — Profile stability polish (2026-12-07)
 - No schema/backend changes or new data fields. Photo encode/decode failures prevent accidental saving; old image stays untouched until successful save. Reconfirm consent if shared content changes; empty fields clear corresponding consent. Save feedback, duplicate click guard, cancel confirmation, mobile input/preview/accessibility polish and small-image no-upscale optimization. Staging legacy test opens location before checking loaded status. Candidate CI and live verification reported separately.
+
+
+## Build 57 — UI and performance refinement
+- Profile name/rank/contact/month hierarchy, sticky close, larger on-demand image, accessible inline icons, reduced-motion skeleton, scoped retry. No new database fields, no logo replacement, no third-party fonts. Retain profile DOM only during same open dialog and exact account/site/guard/connection scope; discard on close. Coalesce simultaneous public location-list requests without caching publication status. Version check generation guards and UI message reset. Legacy PDF verification adjusted to current visible report labels and human-readable period while retaining page/embedded font/last date/geometry assertions. Full regression and live performance measurements must be verified separately.

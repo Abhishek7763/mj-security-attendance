@@ -48,8 +48,9 @@ export function createClient() {
     },
     auth: {onAuthStateChange(){},getUser: async () => result({user}), signOut: async () => {user = null;},
       signInWithPassword: async () => { user = {id:'training-account'}; return result({user}); }},
-    functions: {invoke: async (_, {body}) => {
+    functions: {invoke: async (name, {body}) => {
       window.fixture.reads++;
+      if(name==='guard-public-profile'){window.fixture.profileReads=(window.fixture.profileReads||0)+1;if(window.fixture.profileFail)return {error:{message:'Synthetic profile failure'}};return result(null)}
       if (body.action === 'public_list') return result({sites});
       await new Promise(r => setTimeout(r, window.fixture.delay[body.month] || 0));
       const guards = guardList(body.site);

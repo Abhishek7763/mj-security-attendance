@@ -28,12 +28,29 @@ try:
         p("#search").press("Escape")
         p("#grid .guard-link").first.click()
         expect(p("#report .mj-personal-today")).to_be_visible()
+        expect(p("#report .mj-profile-body")).to_be_visible()
+        assert page.evaluate("fixture.profileReads")==1
+        # Keep one profile request across an in-dialog attendance rerender.
+        page.evaluate("document.querySelector(\'#search\').dispatchEvent(new Event(\'input\'))")
+        expect(p("#report .mj-profile-body")).to_be_visible()
+        assert page.evaluate("fixture.profileReads")==1
+        for width in [320,360,390,1280]:
+            page.set_viewport_size({"width":width,"height":650})
+            assert p("#report").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            p("#report").evaluate("e=>e.scrollTop=e.scrollHeight")
+            assert p("#closeReport").evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest(\'dialog\').getBoundingClientRect();return r.top>=d.top-1&&r.bottom<=d.bottom+1}")
+        page.set_viewport_size({"width":390,"height":850})
         p("#remember").click()
         p("#closeReport").click()
         expect(p("#grid tbody tr.selected-row")).to_have_count(1)
+        page.evaluate("fixture.profileFail=true")
         p("#viewerPersonalButton").click()
-        expect(p("#report")).to_be_visible()
+        expect(p("#report .mj-profile-error")).to_be_visible()
+        page.evaluate("fixture.profileFail=false")
+        p("#report .mj-profile-error button").click()
+        expect(p("#report .mj-profile-body")).to_be_visible()
         p("#closeReport").click()
+        expect(p("#report .mj-guard-profile")).to_have_count(0)
         # Zoom must preserve the actual table, not just its contents.
         page.evaluate("window.beforeZoom=document.querySelector('#grid table')")
         p("#viewerFit").click()

@@ -1,6 +1,7 @@
 """Generate downloads via both UI buttons and inspect every page (Playwright + PyMuPDF)."""
 import os
 import tempfile
+from datetime import date
 from threading import Thread
 from pathlib import Path
 from functools import partial
@@ -26,10 +27,16 @@ def verify(page, folder, month, length, personal):
         for i, pg in enumerate(doc):
             rect, text = pg.rect, pg.get_text()
             assert (round(rect.width),round(rect.height)) == ((595,842) if personal else (842,595))
-            assert f'Page {i+1} of {len(doc)}' in text and 'Page totals' in text
-            assert 'MJ Security Services' in text and month in text and pg.get_images()
-            assert ('Duty date' if personal else 'Guard name') in text
-            assert (month+'-'+str(length) if personal else str(length)) in text.splitlines()
+            period=date.fromisoformat(month+'-01').strftime('%B %Y')
+            assert f'Page {i+1} of {len(doc)}' in text, (month,personal,i,text[:500])
+            assert ('MONTHLY TOTAL' if personal else 'Page totals') in text, (month,personal,i,text[-500:])
+            assert 'MJ Security Services' in text and period in text and pg.get_images(), (month,personal,i,text[:500])
+            assert ('Date' if personal else 'Guard name') in text
+            if personal:
+                last=date.fromisoformat(month+'-'+str(length))
+                assert last.strftime('%d %b') in text, (month,personal,text)
+            else:
+                assert str(length) in text.splitlines()
             assert pg.get_fonts() and all(doc.extract_font(f[0])[3] for f in pg.get_fonts())
             for word in pg.get_text('words'):
                 assert rect.contains(fitz.Rect(word[:4])), (month,i,word)

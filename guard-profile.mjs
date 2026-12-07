@@ -23,10 +23,11 @@ function el(tag,text='',cls=''){const n=document.createElement(tag);n.textConten
 const err=r=>{if(r.error)throw r.error;return r.data};
 const codeOk=c=>typeof c==='string'&&/^MJ-\d{8,}$/.test(c);
 const read=async(db,code)=>err(await db.from('guard_contact_profiles').select('employee_code,mobile,email,photo_webp,share_contact,share_photo,revision').eq('employee_code',code).maybeSingle());
-function avatar(g,src){const box=el('div','','mj-profile-avatar');const fallback=el('span',g.name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase());box.append(fallback);if(validPhoto(src)){const img=el('img');img.alt='Guard profile photo';img.width=80;img.height=80;img.decoding='async';img.onload=()=>{fallback.hidden=true};img.onerror=()=>{img.remove();fallback.hidden=false};img.src=src;box.append(img)}return box}
-function detail(label,value,link){const row=el('div','','mj-profile-detail');row.append(el('small',label));if(link&&value){const a=el('a',value);a.href=link;row.append(a)}else row.append(el('span',value||'Not provided'));return row}
+function avatar(g,src){const box=el('div','','mj-profile-avatar');const fallback=el('span',g.name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase());box.append(fallback);if(validPhoto(src)){const img=el('img');img.alt='Guard profile photo';img.width=96;img.height=96;img.decoding='async';img.onload=()=>{fallback.hidden=true};img.onerror=()=>{img.remove();fallback.hidden=false};img.src=src;box.append(img)}return box}
+function contactIcon(kind){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');path.setAttribute('d',kind==='phone'?'M22 16.9v3a2 2 0 0 1-2.2 2A18 18 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 2l-1.3 1.3a16 16 0 0 0 6.3 6.3l1.3-1.3a2 2 0 0 1 2-.6l3 .5a2 2 0 0 1 1.7 2z':'M3 5h18v14H3z M3 6l9 7 9-7');svg.append(path);return svg}
+function detail(label,value,link){const row=el('div','','mj-profile-detail'),icon=contactIcon(label==='Mobile'?'phone':'mail'),content=el('div','','mj-profile-value');content.append(el('small',label));if(link&&value){const a=el('a',value);a.href=link;content.append(a)}else content.append(el('span',value||'Not provided'));row.append(icon,content);return row}
 export async function mountGuardProfile(db,host,g,{admin=false,publicAllowed=false,current=()=>true}={}){
- host.replaceChildren(el('p','Loading profile…','mj-profile-note'));
+ if(!current())return;const pending=el('div','','mj-profile-loading');pending.setAttribute('role','status');pending.append(el('span','','mj-profile-loading-avatar'),el('span','Loading profile…','mj-profile-note'));host.setAttribute('aria-busy','true');host.replaceChildren(pending);
  let row=null;
  try{
   if(admin&&codeOk(g.employee_code))row=await read(db,g.employee_code);
@@ -37,8 +38,8 @@ export async function mountGuardProfile(db,host,g,{admin=false,publicAllowed=fal
   const fields=el('div','','mj-profile-fields');
   const hidden=admin?'Not provided':publicAllowed&&!row?'Not provided / not shared':'Not shared';
   fields.append(detail('Mobile',contactVisible?row?.mobile||null:hidden,contactVisible&&row?.mobile?'tel:'+row.mobile:null),detail('Email / Gmail',contactVisible?row?.email||null:hidden,contactVisible&&row?.email?'mailto:'+row.email:null));
-  body.append(fields);host.replaceChildren(body);
- }catch{if(current())host.replaceChildren(el('p','Profile temporarily unavailable','mj-profile-note'))}
+  body.append(fields);host.removeAttribute('aria-busy');host.replaceChildren(body);
+ }catch{if(current()){host.removeAttribute('aria-busy');const error=el('div','','mj-profile-error'),retry=el('button','Retry');retry.type='button';retry.onclick=()=>{if(current())mountGuardProfile(db,host,g,{admin,publicAllowed,current})};error.append(el('p','Profile temporarily unavailable','mj-profile-note'),retry);host.replaceChildren(error)}}
 }
 async function decode(file){
  if(!file||file.size>20*1024*1024||!file.size||!( /^image\/(jpeg|png|webp|avif|heic|heif|gif|bmp)$/i.test(file.type)||(!file.type&&/\.(jpe?g|png|webp|avif|heic|heif|gif|bmp)$/i.test(file.name))))throw Error('Choose a supported image up to 20 MB.');
