@@ -36,6 +36,12 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/viewer-browser.py
       - run: python tests/profile-browser.py
+      - name: Compare Chromium register performance with Build 57
+        run: |
+          git fetch --no-tags --depth=1 origin 1b189d2adc930f8fc4d0713eac57832c518f66b2
+          mkdir -p "$RUNNER_TEMP/mj-build57"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/mj-build57"
+          python tests/performance.py "$RUNNER_TEMP/mj-build57"
   database:
     runs-on: ubuntu-latest
     services:

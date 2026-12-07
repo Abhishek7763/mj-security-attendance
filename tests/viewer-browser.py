@@ -72,6 +72,13 @@ try:
         p("#closeReport").click()
         context.set_offline(False)
         expect(p("#connection")).to_be_hidden(timeout=20000)
+        # Start a delayed public request, then switch month; old request must abort.
+        page.evaluate("fixture.delay['2024-02']=1000;const m=document.querySelector('#month');m.value='2024-02';m.dispatchEvent(new Event('change'))")
+        page.wait_for_timeout(100)
+        page.evaluate("const m=document.querySelector('#month');m.value='2025-04';m.dispatchEvent(new Event('change'))")
+        expect(p("#grid th[data-date]").first).to_have_attribute("data-date","2025-04-01")
+        expect(p("#grid tbody tr")).to_have_count(3)
+        assert page.evaluate("(fixture.aborts||0)>0")
         assert not errors, errors
         browser.close()
         print("Build 53 synthetic viewer browser checks passed")
