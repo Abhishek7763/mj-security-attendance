@@ -72,6 +72,9 @@ try:
         p("#closeReport").click()
         context.set_offline(False)
         expect(p("#connection")).to_be_hidden(timeout=20000)
+        # Clear the previous employee-ID filter before checking the complete register.
+        p('#search').fill('')
+        expect(p('#grid tbody tr')).to_have_count(3)
         # Start a delayed public request, then switch month; old request must abort.
         page.evaluate("fixture.delay['2024-02']=1000;const m=document.querySelector('#month');m.value='2024-02';m.dispatchEvent(new Event('change'))")
         page.wait_for_timeout(100)

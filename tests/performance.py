@@ -22,7 +22,9 @@ def measure(browser,root):
         page.route('https://esm.sh/@supabase/supabase-js@*',lambda r:r.fulfill(path=ROOT/'tests/browser-client.js',content_type='application/javascript',headers={'access-control-allow-origin':'*'}))
         page.goto(f'http://127.0.0.1:{server.server_port}/')
         expect(page.locator('#grid tbody tr')).to_have_count(300,timeout=30000)
-        result=page.evaluate("""async()=>{const grid=document.querySelector('#grid'),input=document.querySelector('#search'),first=grid.querySelector('tbody tr td.slot');const samples=[];for(let i=0;i<9;i++){await new Promise(requestAnimationFrame);const t=performance.now();input.dispatchEvent(new Event('input'));grid.getBoundingClientRect();grid.querySelector('tbody tr:last-child').getBoundingClientRect();const elapsed=performance.now()-t;if(i>1)samples.push(elapsed)}return {samples,retained:first===grid.querySelector('tbody tr td.slot'),cells:grid.querySelectorAll('tbody td').length,loadMs:Math.round(performance.now()),stats:[...document.querySelectorAll('#stats b')].map(e=>e.textContent)}}""")
+        ready_ms=page.evaluate('Math.round(performance.now())')
+        result=page.evaluate("""async()=>{const grid=document.querySelector('#grid'),input=document.querySelector('#search'),first=grid.querySelector('tbody tr td.slot');const samples=[];for(let i=0;i<9;i++){await new Promise(requestAnimationFrame);const t=performance.now();input.dispatchEvent(new Event('input'));grid.getBoundingClientRect();grid.querySelector('tbody tr:last-child').getBoundingClientRect();const elapsed=performance.now()-t;if(i>1)samples.push(elapsed)}return {samples,retained:first===grid.querySelector('tbody tr td.slot'),cells:grid.querySelectorAll('tbody td').length,stats:[...document.querySelectorAll('#stats b')].map(e=>e.textContent)}}""")
+        result['synthetic_ready_ms']=ready_ms
         result['median_ms']=round(statistics.median(result['samples']),2)
         result['samples']=[round(n,2) for n in result['samples']]
         assert result['stats']==['300','1','1','2'],result
