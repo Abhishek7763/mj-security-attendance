@@ -18,6 +18,11 @@ try:
         page.route("https://esm.sh/@supabase/supabase-js@*",lambda route: route.fulfill(path=ROOT/"tests/browser-client.js",content_type="application/javascript",headers={"access-control-allow-origin":"*"}))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         p = page.locator
+        expect(p("#companyChoices .company-choice")).to_have_count(2)
+        p("#companySearch").fill("Site B")
+        expect(p("#companyChoices .company-choice")).to_have_count(1)
+        p("#companySearch").fill("")
+        p("#companyChoices .company-choice").first.click()
         expect(p("#grid tbody tr")).to_have_count(3)
         assert [int(x) for x in p("#stats b").all_text_contents()] == [3,1,1,2]
         assert [int(x) for x in p("#grid tfoot td.strength").all_text_contents()[3:5]] == [1,1]

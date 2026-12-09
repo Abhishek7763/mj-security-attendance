@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - run: node --check app.js && node tests/viewer-experience.mjs
+      - run: node --check app.js && node --check owner.js && node tests/viewer-experience.mjs
       - run: node --check guard-profile.mjs && node tests/guard-profile.mjs
       - run: python -m pip install playwright==1.62.0
       - run: python -m playwright install --with-deps chromium

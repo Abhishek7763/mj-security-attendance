@@ -15,6 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 def run(page):
     p = page.locator
+    p("#companyChoices .company-choice").first.click()
     expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
     assert page.evaluate("fixture.channels.length") == 0
     current = page.evaluate("new Date().toLocaleDateString('sv-SE').slice(0,7)")
@@ -24,6 +25,7 @@ def run(page):
     expect(p("#grid th[data-date]").first).to_have_attribute("data-date",previous+"-01")
     page.evaluate("value => localStorage.setItem('mj-month',value)",previous)
     page.reload()
+    p("#companyChoices .company-choice").first.click()
     expect(p("#month")).to_have_value(current)
     expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
     assert page.evaluate("localStorage.getItem('mj-month')") is None
@@ -62,7 +64,8 @@ def run(page):
     p("#month").evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}","2024-02")
     expect(p("#grid tbody tr")).to_have_count(0)
     p("#month").evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}","2025-04")
-    p("#publicCompany").select_option("B")
+    p("#changePublicCompany").click()
+    p("#companyChoices .company-choice").filter(has_text="Site B").click()
     expect(p("#grid tbody tr").first).to_contain_text("B Training")
     page.wait_for_timeout(550)
     assert p("#grid th[data-date]").count() == 30

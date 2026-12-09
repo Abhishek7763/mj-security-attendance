@@ -21,6 +21,8 @@ def measure(browser,root):
         page.add_init_script('window.fixtureSize=300')
         page.route('https://esm.sh/@supabase/supabase-js@*',lambda r:r.fulfill(path=ROOT/'tests/browser-client.js',content_type='application/javascript',headers={'access-control-allow-origin':'*'}))
         page.goto(f'http://127.0.0.1:{server.server_port}/')
+        if page.locator('#companyDirectory').count():
+            page.locator('#companyChoices .company-choice').first.click()
         expect(page.locator('#grid tbody tr')).to_have_count(300,timeout=30000)
         ready_ms=page.evaluate('Math.round(performance.now())')
         result=page.evaluate("""async()=>{const grid=document.querySelector('#grid'),input=document.querySelector('#search'),first=grid.querySelector('tbody tr td.slot');const samples=[];for(let i=0;i<9;i++){await new Promise(requestAnimationFrame);const t=performance.now();input.dispatchEvent(new Event('input'));grid.getBoundingClientRect();grid.querySelector('tbody tr:last-child').getBoundingClientRect();const elapsed=performance.now()-t;if(i>1)samples.push(elapsed)}return {samples,retained:first===grid.querySelector('tbody tr td.slot'),cells:grid.querySelectorAll('tbody td').length,stats:[...document.querySelectorAll('#stats b')].map(e=>e.textContent)}}""")
