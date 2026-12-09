@@ -135,6 +135,25 @@ def run(page):
     assert page.evaluate("fixture.channels.map(c=>c.filters.map(f=>f.filter))") == [["location_id=eq.B"] * 4]
     p("#backSites").click()
     assert page.evaluate("fixture.channels.length") == 0
+    # Virtual time: real human inactivity policy, no real credentials.
+    page.clock.install()
+    page.clock.fast_forward(29*60*1000)
+    expect(p('#idleWarning')).to_be_visible()
+    p('#idleStay').click()
+    expect(p('#idleWarning')).to_be_hidden()
+    page.clock.fast_forward(30*60*1000+1000)
+    expect(p('#login')).to_be_visible()
+    expect(p('#loginError')).to_contain_text('Session expired')
+    expect(p('#adminHome')).to_be_hidden()
+    expect(p('#idleWarning')).to_be_hidden()
+    assert page.evaluate("localStorage.getItem('mj-admin-activity-v1-training-account')") == '0'
+    p('#cancelLogin').click()
+    expect(p('#companyDirectory')).to_be_visible()
+    expect(p('#companyChoices .company-choice')).to_have_count(2)
+    p('#admin').click()
+    p('#password').fill('synthetic-only')
+    p('#signIn').click()
+    expect(p('#siteName')).to_contain_text('Site B')
     page.emulate_media(reduced_motion="reduce")
     assert page.locator(".loading-shimmer i").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
     assert page.locator(".loading-ring").evaluate("e=>getComputedStyle(e,'::before').animationName") == "none"
