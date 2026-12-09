@@ -33,6 +33,11 @@ try:
         expect(p("#companyChoices .company-choice").first).to_be_visible()
         page.evaluate("document.documentElement.dataset.theme='light'")
         page.set_viewport_size({"width":390,"height":850})
+        expect(p("#portalSliderControls")).to_be_hidden()
+        expect(p("#portalCompanyCount")).to_have_text("2 locations")
+        assert p("#companyChoices").evaluate("e=>getComputedStyle(e).display") == "grid"
+        expect(p("#portalHelpTitle")).to_be_visible()
+        p("#portalSwipeMode").click()
         expect(p("#portalSliderControls")).to_be_visible()
         expect(p("#portalSlideCount")).to_have_text("1 / 2")
         # No real user identities or attendance used. Wait for native auto-swipe.
@@ -52,6 +57,7 @@ try:
         expect(p("#portalSliderControls")).to_be_hidden()
         expect(p("#companyChoices .company-choice")).to_have_count(1)
         p("#companySearch").fill("")
+        assert p("#companyChoices").evaluate("e=>getComputedStyle(e).display") == "grid"
         p("#companyChoices .company-choice").first.click()
         expect(p("#grid tbody tr")).to_have_count(3)
         expect(p(".portal-footer")).to_be_hidden()
