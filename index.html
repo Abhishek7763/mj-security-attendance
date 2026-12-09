@@ -247,6 +247,113 @@ body:has(#app.company-directory-mode:not([hidden]))>header #admin::before{width:
 #companyDirectory .portal-recent strong{font-size:12px}
 }
 @media print{body #app.company-directory-mode:not([hidden]){background:#fff!important}}
+</style><style id="mj-premium-finishing-v2">
+/* Premium V2: paint and motion only; keep the approved layout and all behavior. */
+body #app.company-directory-mode:not([hidden]){
+ background-color:#eaf5fa;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 220' preserveAspectRatio='none'%3E%3Cpath d='M0 94C230 15 390 206 650 162S1120 31 1440 48V220H0Z' fill='%23c7e5fa' fill-opacity='.55'/%3E%3Cpath d='M0 179C240 202 445 211 730 145S1175 19 1440 2V220H0Z' fill='%23c2eadc' fill-opacity='.68'/%3E%3Cpath d='M0 185C276 112 458 240 770 189S1180 95 1440 109V220H0Z' fill='%23ffffff' fill-opacity='.34'/%3E%3C/svg%3E"),radial-gradient(ellipse at 100% 0%,#cce8ff 0%,transparent 48%),radial-gradient(ellipse at 0% 5%,#dff6eb 0%,transparent 48%),linear-gradient(165deg,#f5fbff 0%,#e7f3fb 56%,#edf9f5 100%);
+ background-position:center bottom,center,center,center;
+ background-size:100% clamp(115px,19vw,220px),100% 100%,100% 100%,100% 100%;
+ background-repeat:no-repeat;
+}
+#app.company-directory-mode #companyDirectory{
+ --portal-ink:#14233d;--portal-muted:#526170;--portal-line:#d6e4eb;--portal-card:#ffffff;
+ --portal-glass:rgba(255,255,255,.92);--portal-soft:#f0f7f5;--portal-hover:#edf8f1;
+ --portal-shadow:0 8px 24px rgba(44,93,123,.10),0 2px 6px rgba(44,93,123,.05);
+ --portal-focus:#167643;
+ font-kerning:normal;text-rendering:optimizeLegibility;
+}
+body:has(#app.company-directory-mode:not([hidden]))>header{
+ box-shadow:0 2px 9px #2a58730b;
+}
+body:has(#app.company-directory-mode:not([hidden]))>header .brand strong{
+ letter-spacing:-.025em;
+}
+body:has(#app.company-directory-mode:not([hidden]))>header #admin{
+ background:linear-gradient(145deg,#f0fcf4,#dcf2e5);
+ box-shadow:0 1px 3px #1665340b;
+ transition:background-color .16s ease,box-shadow .16s ease,transform .12s ease;
+}
+#companyDirectory h1{font-weight:780;letter-spacing:-.035em}
+#companyDirectory .portal-hero-note{font-variant-numeric:tabular-nums}
+#companyDirectory .portal-calendar-art{
+ filter:drop-shadow(0 6px 8px #357ea222);
+ animation:mj-portal-calendar-float 4.4s ease-in-out 1;
+}
+@keyframes mj-portal-calendar-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+#companyDirectory .portal-selection,#companyDirectory .portal-help{
+ background:var(--portal-glass,var(--portal-card));
+ box-shadow:var(--portal-shadow);
+ border-color:var(--portal-line);
+}
+#companyDirectory .portal-company-card{background:transparent}
+#companyDirectory .portal-company-card:not(:last-child){border-bottom-color:var(--portal-line)}
+#companyDirectory #portalServicesTitle{font-weight:750;letter-spacing:-.015em}
+#companyDirectory .company-choice-label strong{font-weight:700;letter-spacing:-.01em}
+#companyDirectory .company-choice-label small{line-height:1.4}
+#companyDirectory #companySearch{
+ background:linear-gradient(145deg,#f6fbf9,#edf6f3);
+ border-color:#c6ded5;
+ transition:border-color .16s ease,box-shadow .16s ease;
+}
+#companyDirectory #companySearch:focus{
+ border-color:var(--portal-focus);outline:none;box-shadow:0 0 0 3px #1880381c;
+}
+#companyDirectory .portal-recent{
+ background:linear-gradient(112deg,#f0faf4,#e0f3eb);
+ box-shadow:inset 0 1px 0 #ffffff99;
+}
+#companyDirectory .portal-recent button,#companyDirectory .portal-card-arrow{
+ box-shadow:0 1px 3px #1665340b;
+}
+#companyDirectory .portal-card-arrow{background:linear-gradient(145deg,#eefaf2,#def3e5);transition:background-color .16s ease,transform .15s ease}
+#companyDirectory .company-choice-icon{box-shadow:inset 0 1px 0 #ffffff80}
+#companyDirectory #portalMenu summary{transition:background-color .16s ease,box-shadow .16s ease,transform .12s ease}
+#companyDirectory :is(.portal-recent button,#portalSwipeMode,.portal-favourite,.portal-help-top,.portal-menu-panel button,.portal-slider-controls button,.portal-admin-link){
+ transition:background-color .16s ease,color .16s ease,box-shadow .16s ease,transform .12s ease;
+}
+#companyDirectory #companyChoices .company-choice{transition:background-color .16s ease,box-shadow .16s ease}
+#companyDirectory #companyChoices .company-choice:active{background:var(--portal-hover);transform:none;box-shadow:inset 0 0 0 1px #18803826}
+#companyDirectory #companyChoices .company-choice:active .portal-card-arrow{transform:scale(.94)}
+#companyDirectory .portal-favourite:active{transform:translateY(-50%) scale(.94)}
+#companyDirectory :is(.portal-recent button,#portalMenu summary,.portal-slider-controls button,.portal-admin-link):active,
+body:has(#app.company-directory-mode:not([hidden]))>header #admin:active{transform:scale(.97)}
+#companyDirectory :is(button,summary,select):focus-visible,
+body:has(#app.company-directory-mode:not([hidden]))>header #admin:focus-visible{outline:2px solid #1a73e8;outline-offset:2px}
+#companyDirectory #companyChoices .company-choice:focus-visible{outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){
+ #companyDirectory #companyChoices .company-choice:hover{background:var(--portal-hover)}
+ #companyDirectory #companyChoices .company-choice:hover .portal-card-arrow{transform:translateX(2px)}
+ #companyDirectory :is(#portalMenu summary,.portal-recent button,.portal-help-top,.portal-menu-panel button):hover{background:var(--portal-soft)}
+ body:has(#app.company-directory-mode:not([hidden]))>header #admin:hover{box-shadow:0 2px 8px #16653416}
+}
+#companyDirectory .portal-footer{letter-spacing:.01em}
+html[data-theme=dark] body #app.company-directory-mode:not([hidden]){
+ background-color:#101722;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 220' preserveAspectRatio='none'%3E%3Cpath d='M0 94C230 15 390 206 650 162S1120 31 1440 48V220H0Z' fill='%231f3954' fill-opacity='.65'/%3E%3Cpath d='M0 179C240 202 445 211 730 145S1175 19 1440 2V220H0Z' fill='%231c443b' fill-opacity='.62'/%3E%3Cpath d='M0 185C276 112 458 240 770 189S1180 95 1440 109V220H0Z' fill='%23101b2c' fill-opacity='.50'/%3E%3C/svg%3E"),radial-gradient(ellipse at 100% 0%,#193855 0%,transparent 55%),radial-gradient(ellipse at 0% 10%,#173b36 0%,transparent 50%),linear-gradient(160deg,#101722,#142235);
+ background-position:center bottom,center,center,center;
+ background-size:100% clamp(115px,19vw,220px),100% 100%,100% 100%,100% 100%;
+ background-repeat:no-repeat;
+}
+html[data-theme=dark] #app.company-directory-mode #companyDirectory{
+ --portal-ink:#edf3fa;--portal-muted:#b1c1d0;--portal-line:#3a4d60;--portal-card:#1c2735;
+ --portal-glass:rgba(29,42,57,.96);--portal-soft:#243445;--portal-hover:#273e3c;
+ --portal-shadow:0 8px 22px #0003,0 1px 4px #0002;--portal-focus:#86efac;
+}
+html[data-theme=dark] body:has(#app.company-directory-mode:not([hidden]))>header #admin{background:linear-gradient(145deg,#204737,#17382d)}
+html[data-theme=dark] #companyDirectory #companySearch{background:#233343;border-color:#42586b}
+html[data-theme=dark] #companyDirectory #companySearch:focus{border-color:var(--portal-focus);box-shadow:0 0 0 3px #86efac22}
+html[data-theme=dark] #companyDirectory .portal-recent{background:linear-gradient(112deg,#243e37,#1d352f);box-shadow:none}
+html[data-theme=dark] #companyDirectory .portal-card-arrow{background:#204438;box-shadow:none}
+html[data-theme=dark] #companyDirectory .company-choice-icon{box-shadow:none}
+html[data-theme=dark] #companyDirectory .portal-calendar-art{filter:drop-shadow(0 5px 8px #0003)}
+html[data-theme=dark] #companyDirectory :is(button,summary,select):focus-visible,
+html[data-theme=dark] body:has(#app.company-directory-mode:not([hidden]))>header #admin:focus-visible{outline-color:#a8cef9}
+@media(prefers-reduced-motion:reduce){
+ #companyDirectory *,body:has(#app.company-directory-mode:not([hidden]))>header #admin{animation:none!important;transition:none!important}
+ #companyDirectory #companyChoices .company-choice:hover .portal-card-arrow,#companyDirectory #companyChoices .company-choice:active .portal-card-arrow{transform:none}
+}
+@media print{body #app.company-directory-mode:not([hidden]){background:#fff!important}#companyDirectory .portal-selection,#companyDirectory .portal-help{background:#fff;box-shadow:none}}
 </style></head><body><header><div class="logo"><img class="official-logo header-logo" src="./mj-shield-192.png?v=2" alt="MJ Security Services" width="192" height="192" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="brand-fallback" hidden>MJ</span></div><div class="brand"><strong>MJ Security Services</strong><small>Attendance register</small></div><span id="role" class="sr-only">VIEW ONLY</span><button id="admin">Admin Login</button><button id="logout" hidden>Sign out</button></header><aside id="updateNotice" role="status" hidden><span id="updateMessage">A new version is available.</span> <button id="applyUpdate">Update app</button></aside><section id="login" hidden><div class="login-brand"><img class="official-logo login-logo" src="./mj-shield-512.png?v=2" alt="MJ Security Services" width="512" height="512" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="brand-fallback" hidden>MJ</span></div><h1>Welcome back</h1><p>Sign in to your management account.</p><form id="auth"><label for="email">Email or username</label><input id="email" placeholder="Enter email or username" required autocomplete="username"><label for="password">Password</label><div class="password-field"><input id="password" type="password" placeholder="Enter password" required autocomplete="current-password"><button type="button" id="togglePassword">Show</button></div><p id="loginError" role="alert"></p><button id="signIn" type="submit">Sign in</button><button type="button" id="cancelLogin">Back to attendance</button></form></section><section id="adminHome" hidden><h1 id="adminTitle"></h1><p id="adminEmail"></p><button id="ownerReports" type="button">Reports & activity</button><div id="adminSites"></div><div id="ownerConsole" hidden></div></section><dialog id="dailyDialog"><div class="daily-head"><h2>Daily attendance</h2><button id="dailyClose" type="button">Close</button></div><div class="daily-date-nav"><button id="dailyPrev" type="button" aria-label="Previous day">‹</button><input id="dailyDate" type="date"><button id="dailyNext" type="button" aria-label="Next day">›</button><button id="dailyToday" type="button">Today</button></div><p id="dailyLive" role="status" class="daily-live"></p><input id="dailySearch" type="search" placeholder="Search guard" aria-label="Search daily guards"><p class="daily-hint">D Day · N Night · OT Extra shift · A Absent · × Clear</p><div class="daily-settings-line"><label class="daily-auto-visible"><input type="checkbox" id="dailyAuto" checked> Autosave</label><details class="daily-options"><summary>Bulk actions & settings</summary><div class="daily-tools"><button id="dailyAllDay">Set all Day</button><button id="dailyAllNight">Set all Night</button><button id="dailyCopy">Copy yesterday</button><button id="dailyUndo">Undo</button><label><input type="checkbox" id="dailyPending"> Pending only</label></div></details></div><div class="daily-column-head"><span>Guard / status</span><span>Day · Night · OT · A · Clear</span></div><div id="dailyRows"></div><div class="daily-footer"><p id="dailyStatus" role="status"></p><button id="dailySave" type="button">Save attendance</button></div></dialog><dialog id="guardManager"><button id="closeGuardManager">Close</button><h2>Guard management</h2><div id="guardManagerBody"></div></dialog><dialog id="shareDialog"><h2>Share attendance</h2><input id="shareUrl" readonly><button id="copyShare">Copy link</button><div id="shareQR"></div><button id="closeShare">Close</button></dialog><dialog id="reportCenter"><button id="closeReportCenter">Close</button><h2>MJ Security Services — Reports</h2><div id="reportCenterBody"></div></dialog><main id="app" class="company-directory-mode"><section id="companyDirectory" aria-labelledby="companyDirectoryTitle">
 <div class="portal-shell portal-content" id="portalHome">
 <div class="portal-intro"><div class="portal-heading"><h1 id="companyDirectoryTitle">Attendance Management System</h1><svg class="portal-calendar-art" aria-hidden="true" viewBox="0 0 100 94" fill="none"><defs><linearGradient id="mjCalBg" x1="8" y1="8" x2="90" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#e0f2fe"/><stop offset="1" stop-color="#b7e8df"/></linearGradient><linearGradient id="mjCalTop" x1="25" y1="25" x2="77" y2="49" gradientUnits="userSpaceOnUse"><stop stop-color="#08a578"/><stop offset="1" stop-color="#087eaa"/></linearGradient></defs><rect x="7" y="9" width="83" height="77" rx="25" fill="url(#mjCalBg)" opacity=".85" transform="rotate(-7 49 47)"/><g transform="rotate(-8 47 45)"><rect x="22" y="25" width="57" height="53" rx="9" fill="#6dadd3" opacity=".23"/><rect x="18" y="20" width="57" height="53" rx="9" fill="#fff" stroke="#9bc8e7" stroke-width="2.5"/><path d="M18 29a9 9 0 0 1 9-9h39a9 9 0 0 1 9 9v8H18z" fill="url(#mjCalTop)"/><path d="M33 15v11m26-11v11" stroke="#075d75" stroke-width="5" stroke-linecap="round"/><g fill="#bedbf2"><rect x="28" y="43" width="9" height="8" rx="1.5"/><rect x="42" y="43" width="9" height="8" rx="1.5"/><rect x="56" y="43" width="9" height="8" rx="1.5"/><rect x="28" y="56" width="9" height="8" rx="1.5"/><rect x="42" y="56" width="9" height="8" rx="1.5"/></g></g><circle cx="76" cy="66" r="17" fill="#119b58" stroke="#fff" stroke-width="3"/><path d="m68 66 5 5 10-11" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="portal-nav-links"><details id="portalMenu"><summary aria-label="Portal menu" title="More options">⋯</summary><div class="portal-menu-panel"><button type="button" data-portal-jump="portalHelp">Help</button><button type="button" data-portal-jump="portalAbout">About</button><button type="button" id="portalMenuAdmin">Admin Login</button><label for="portalTheme">Appearance</label><select id="portalTheme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></div></details></div></div><p class="portal-hero-note"><svg class="portal-date-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>No login required <span aria-hidden="true">·</span> <time id="portalDate"></time></p></div>
