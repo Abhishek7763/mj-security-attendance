@@ -63,9 +63,9 @@ html[data-theme=dark] .header-logo{box-shadow:0 0 0 1px #7894b344}
 html[data-theme=dark] #companyChoices .company-choice{background:#1c2735;border-color:#344354;color:#edf3fa}
 </style><style>#companySearch{width:100%;box-sizing:border-box;margin:0 0 14px;padding:12px;border:1px solid var(--line,#cbd5e1);border-radius:10px;font:inherit;background:var(--panel,#fff);color:inherit}.company-choice-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:10px;background:#18803814;color:#188038;font-weight:700;font-size:14px}.company-choice-label{flex:1;margin-left:12px}.owner-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.owner-kpi{padding:12px;border:1px solid var(--line,#cbd5e1);border-radius:10px;display:grid;gap:6px;overflow-wrap:anywhere}.owner-kpi strong{font-size:24px}.owner-tools{display:flex;gap:6px;flex-wrap:wrap}.owner-tools button{flex:1;min-width:0;font-size:12px;padding:8px}.owner-dashboard .owner-item{overflow-wrap:anywhere}@media(min-width:900px){#companyDirectory{max-width:720px}.owner-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}html[data-theme=dark] #companySearch{background:#1c2735;color:#edf3fa}</style><style>#idleWarning{max-width:min(380px,calc(100vw - 30px));border:1px solid var(--line,#d7e0eb);border-radius:14px;padding:20px;background:var(--panel,#fff);color:inherit;box-sizing:border-box}#idleWarning::backdrop{background:#101b2a88}#idleWarning h2{font-size:19px;margin:0 0 10px}#idleWarning p{font-size:13px;line-height:1.5;margin:8px 0}#idleStay{width:100%;min-height:44px;margin-top:10px;font-weight:650}html[data-theme=dark] #idleWarning{background:#1b2838;color:#edf3fa}</style><style id="mj-sheet-home">
 /* Public home only. Same neutral surfaces and green accent as the register. */
-body #app.company-directory-mode:not([hidden]){display:block;height:auto;min-height:calc(100dvh - var(--mj-header-height,54px));padding:0!important;background:#fff}
-#app.company-directory-mode #companyDirectory{--portal-ink:#253044;--portal-muted:#5f6368;--portal-line:#dadce0;--portal-card:#fff;--portal-accent:#137333;--portal-soft:#f1f3f4;display:block;width:100%;max-width:none;margin:0;padding:0;color:var(--portal-ink);font-size:13px}
-#companyDirectory .portal-shell{width:min(100%,920px);margin:0 auto;padding:18px 20px 26px}
+body #app.company-directory-mode:not([hidden]){display:block;height:auto;min-height:calc(100dvh - var(--mj-header-height,54px));padding:0!important;background:#f1f3f4}
+#app.company-directory-mode #companyDirectory{--portal-ink:#253044;--portal-muted:#5f6368;--portal-line:#dadce0;--portal-card:#fff;--portal-accent:#137333;--portal-soft:#f6f8f7;--portal-hover:#edf6ef;--portal-shadow:0 2px 8px #25304409;display:block;width:100%;max-width:none;margin:0;padding:0;color:var(--portal-ink);font-size:13px}
+#companyDirectory .portal-shell{width:min(100%,920px);margin:0 auto;padding:22px 20px 26px}
 #companyDirectory .portal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #companyDirectory h1{font-size:clamp(18px,2.4vw,24px);font-weight:650;letter-spacing:-.45px;line-height:1.3;margin:0}
 #companyDirectory .portal-hero-note{color:var(--portal-muted);font-size:12px;line-height:1.6;margin:3px 0 16px}
@@ -79,13 +79,13 @@ body #app.company-directory-mode:not([hidden]){display:block;height:auto;min-hei
 #companyDirectory .portal-menu-panel button:hover{background:var(--portal-soft)}
 #companyDirectory .portal-menu-panel label{display:block;padding:8px;color:var(--portal-muted)}
 #companyDirectory #portalTheme{width:100%;min-height:40px}
-#companyDirectory .portal-selection{border:1px solid var(--portal-line);border-radius:8px;overflow:hidden;padding:0;background:var(--portal-card)}
+#companyDirectory .portal-selection{border:1px solid var(--portal-line);border-radius:10px;overflow:hidden;padding:0;background:var(--portal-card);box-shadow:var(--portal-shadow)}
 #companyDirectory .portal-selection-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 8px}
 #companyDirectory h2{font-size:15px;font-weight:650;margin:0;color:var(--portal-ink)}
 #companyDirectory .portal-count{font-size:12px;color:var(--portal-muted);white-space:nowrap}
 #companyDirectory .portal-search{position:relative;margin:0 14px 10px}
 #companyDirectory .portal-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--portal-muted);pointer-events:none}
-#companyDirectory #companySearch{width:100%;background:var(--portal-soft);border:1px solid var(--portal-line);border-radius:7px;padding:10px 12px 10px 35px;font-size:13px;min-height:44px;margin:0;color:var(--portal-ink)}
+#companyDirectory #companySearch{width:100%;background:var(--portal-soft);border:1px solid var(--portal-line);border-radius:8px;padding:10px 12px 10px 35px;font-size:13px;min-height:44px;margin:0;color:var(--portal-ink)}
 #companyDirectory #companySearch::placeholder{color:var(--portal-muted)}
 #companyDirectory .portal-recent{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--portal-soft);border-radius:6px;padding:8px 10px;margin:0 14px 10px}
 #companyDirectory .portal-recent>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
@@ -99,8 +99,8 @@ body #app.company-directory-mode:not([hidden]){display:block;height:auto;min-hei
 #companyDirectory #companyChoices>p{padding:16px;margin:0;color:var(--portal-muted)}
 #companyDirectory .portal-company-card{position:relative;min-width:0;border-bottom:1px solid var(--portal-line);background:var(--portal-card)}
 #companyDirectory .portal-company-card:last-child{border-bottom:0}
-#companyDirectory #companyChoices .portal-company-card .company-choice{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 55px 12px 14px;min-height:68px;border:0;border-radius:0;background:transparent;color:var(--portal-ink);text-align:left;width:100%}
-#companyDirectory .company-choice-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:6px;background:#e6f4ea;color:#137333;font-size:11px;font-weight:700}
+#companyDirectory #companyChoices .portal-company-card .company-choice{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 55px 13px 14px;min-height:68px;border:0;border-radius:0;background:transparent;color:var(--portal-ink);text-align:left;width:100%}
+#companyDirectory .company-choice-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#e6f4ea;color:#137333;font-size:11px;font-weight:700}
 #companyDirectory .company-choice-label{display:grid;min-width:0;gap:4px;margin:0;overflow-wrap:anywhere}
 #companyDirectory .company-choice-label strong{font-size:14px;font-weight:650;line-height:1.35}
 #companyDirectory .company-choice-label small{font-size:12px;color:var(--portal-muted);opacity:1}
@@ -110,8 +110,8 @@ body #app.company-directory-mode:not([hidden]){display:block;height:auto;min-hei
 #companyDirectory .portal-favourite[aria-pressed=true]{color:#946200}
 #companyDirectory .portal-favourite:active{transform:translateY(-50%)}
 #companyDirectory .portal-favourite:focus-visible,#companyDirectory .company-choice:focus-visible{outline:2px solid #1a73e8;outline-offset:-2px}
-@media(hover:hover){#companyDirectory #companyChoices .company-choice:hover,#companyDirectory .portal-favourite:hover{background:var(--portal-soft)}}
-#companyDirectory .portal-help{margin-top:12px;border:1px solid var(--portal-line);border-radius:8px;padding:0 12px;background:var(--portal-card)}
+@media(hover:hover){#companyDirectory #companyChoices .company-choice:hover,#companyDirectory .portal-favourite:hover{background:var(--portal-hover)}}
+#companyDirectory .portal-help{margin-top:12px;border:1px solid var(--portal-line);border-radius:10px;padding:0 12px;background:var(--portal-card);box-shadow:var(--portal-shadow)}
 #companyDirectory .portal-help-top{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer}
 #companyDirectory .portal-help-top h2{font-size:13px;font-weight:600;flex:1}
 #companyDirectory .portal-help-top svg,#companyDirectory .portal-help-note svg,#companyDirectory .portal-admin-link svg{width:17px;height:17px;flex:none;color:var(--portal-muted)}
@@ -127,11 +127,11 @@ body #app.company-directory-mode:not([hidden]){display:block;height:auto;min-hei
 #companyDirectory .portal-slider-nav{display:flex;gap:4px}
 #companyDirectory .portal-slider-controls button{min-height:36px}
 html[data-theme=dark] body #app.company-directory-mode:not([hidden]){background:#101722}
-html[data-theme=dark] #app.company-directory-mode #companyDirectory{--portal-ink:#edf3fa;--portal-muted:#a9bacd;--portal-line:#344354;--portal-card:#1c2735;--portal-accent:#86efac;--portal-soft:#222a35}
+html[data-theme=dark] #app.company-directory-mode #companyDirectory{--portal-ink:#edf3fa;--portal-muted:#a9bacd;--portal-line:#344354;--portal-card:#1c2735;--portal-accent:#86efac;--portal-soft:#222a35;--portal-hover:#263b37;--portal-shadow:0 2px 8px #0002}
 html[data-theme=dark] #companyDirectory .company-choice-icon{background:#173e2d;color:#86efac}
 html[data-theme=dark] #companyDirectory .portal-favourite[aria-pressed=true]{color:#fcd34d}
 @media(max-width:760px){
-#companyDirectory .portal-shell{padding:12px 10px 20px}
+#companyDirectory .portal-shell{padding:15px 12px 20px}
 #companyDirectory .portal-heading{gap:6px}
 #companyDirectory h1{font-size:18px}
 #companyDirectory .portal-hero-note{font-size:11px;margin-bottom:12px}
@@ -147,6 +147,10 @@ html[data-theme=dark] #companyDirectory .portal-favourite[aria-pressed=true]{col
 #companyDirectory.portal-swipe .portal-company-card{flex:0 0 100%;scroll-snap-align:start;border-right:1px solid var(--portal-line);border-bottom:0}
 }
 @media(prefers-reduced-motion:reduce){#companyDirectory *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#companyDirectory #companySearch:focus{outline:2px solid #18803855;outline-offset:1px;border-color:#188038}
+#companyDirectory #companyChoices .company-choice{transition:background-color .15s ease}
+#companyDirectory #companyChoices .company-choice:active{transform:none;background:var(--portal-hover)}
+@media(prefers-reduced-motion:reduce){#companyDirectory #companyChoices .company-choice{transition:none!important}}
 </style></head><body><header><div class="logo"><img class="official-logo header-logo" src="./mj-shield-192.png?v=2" alt="MJ Security Services" width="192" height="192" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="brand-fallback" hidden>MJ</span></div><div class="brand"><strong>MJ Security Services</strong><small>Attendance register</small></div><span id="role" class="sr-only">VIEW ONLY</span><button id="admin">Admin Login</button><button id="logout" hidden>Sign out</button></header><aside id="updateNotice" role="status" hidden><span id="updateMessage">A new version is available.</span> <button id="applyUpdate">Update app</button></aside><section id="login" hidden><div class="login-brand"><img class="official-logo login-logo" src="./mj-shield-512.png?v=2" alt="MJ Security Services" width="512" height="512" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="brand-fallback" hidden>MJ</span></div><h1>Welcome back</h1><p>Sign in to your management account.</p><form id="auth"><label for="email">Email or username</label><input id="email" placeholder="Enter email or username" required autocomplete="username"><label for="password">Password</label><div class="password-field"><input id="password" type="password" placeholder="Enter password" required autocomplete="current-password"><button type="button" id="togglePassword">Show</button></div><p id="loginError" role="alert"></p><button id="signIn" type="submit">Sign in</button><button type="button" id="cancelLogin">Back to attendance</button></form></section><section id="adminHome" hidden><h1 id="adminTitle"></h1><p id="adminEmail"></p><button id="ownerReports" type="button">Reports & activity</button><div id="adminSites"></div><div id="ownerConsole" hidden></div></section><dialog id="dailyDialog"><div class="daily-head"><h2>Daily attendance</h2><button id="dailyClose" type="button">Close</button></div><div class="daily-date-nav"><button id="dailyPrev" type="button" aria-label="Previous day">‹</button><input id="dailyDate" type="date"><button id="dailyNext" type="button" aria-label="Next day">›</button><button id="dailyToday" type="button">Today</button></div><p id="dailyLive" role="status" class="daily-live"></p><input id="dailySearch" type="search" placeholder="Search guard" aria-label="Search daily guards"><p class="daily-hint">D Day · N Night · OT Extra shift · A Absent · × Clear</p><div class="daily-settings-line"><label class="daily-auto-visible"><input type="checkbox" id="dailyAuto" checked> Autosave</label><details class="daily-options"><summary>Bulk actions & settings</summary><div class="daily-tools"><button id="dailyAllDay">Set all Day</button><button id="dailyAllNight">Set all Night</button><button id="dailyCopy">Copy yesterday</button><button id="dailyUndo">Undo</button><label><input type="checkbox" id="dailyPending"> Pending only</label></div></details></div><div class="daily-column-head"><span>Guard / status</span><span>Day · Night · OT · A · Clear</span></div><div id="dailyRows"></div><div class="daily-footer"><p id="dailyStatus" role="status"></p><button id="dailySave" type="button">Save attendance</button></div></dialog><dialog id="guardManager"><button id="closeGuardManager">Close</button><h2>Guard management</h2><div id="guardManagerBody"></div></dialog><dialog id="shareDialog"><h2>Share attendance</h2><input id="shareUrl" readonly><button id="copyShare">Copy link</button><div id="shareQR"></div><button id="closeShare">Close</button></dialog><dialog id="reportCenter"><button id="closeReportCenter">Close</button><h2>MJ Security Services — Reports</h2><div id="reportCenterBody"></div></dialog><main id="app" class="company-directory-mode"><section id="companyDirectory" aria-labelledby="companyDirectoryTitle">
 <div class="portal-shell portal-content" id="portalHome">
 <div class="portal-intro"><div class="portal-heading"><h1 id="companyDirectoryTitle">Attendance Management System</h1><div class="portal-nav-links"><details id="portalMenu"><summary aria-label="Portal menu" title="More options">⋯</summary><div class="portal-menu-panel"><button type="button" data-portal-jump="portalHelp">Help</button><button type="button" data-portal-jump="portalAbout">About</button><button type="button" id="portalMenuAdmin">Admin Login</button><label for="portalTheme">Appearance</label><select id="portalTheme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></div></details></div></div><p class="portal-hero-note">No login required <span aria-hidden="true">·</span> <time id="portalDate"></time></p></div>
