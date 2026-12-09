@@ -136,8 +136,7 @@ def run(page):
     p("#backSites").click()
     assert page.evaluate("fixture.channels.length") == 0
     # Virtual time: real human inactivity policy, no real credentials.
-    page.clock.install()
-    page.clock.fast_forward(29*60*1000)
+    page.clock.fast_forward(29*60*1000+1000)
     expect(p('#idleWarning')).to_be_visible()
     p('#idleStay').click()
     expect(p('#idleWarning')).to_be_hidden()
@@ -254,6 +253,7 @@ def main():
             page.route("https://esm.sh/@supabase/supabase-js@*",lambda route:route.fulfill(path=ROOT/'tests/browser-client.js',content_type="application/javascript",headers={"access-control-allow-origin":"*"}))
             page.route("**/version.json",lambda r:r.fulfill(json={"version":"fixture-update"}))
             page.route("**/index.html?_check=*",lambda r:r.fulfill(content_type="text/html",body='<script type="module" src="./app.js?v=20991231-99"></script>'))
+            page.clock.install()
             page.goto(f"http://127.0.0.1:{httpd.server_port}/")
             run(page)
             page.goto(f"http://127.0.0.1:{httpd.server_port}/staging/")

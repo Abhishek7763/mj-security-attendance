@@ -93,6 +93,7 @@ async function writeRows(rows, originals) {
   const changes = rows.map((r,i) => ({guard_id:r.guard_id,duty_date:r.duty_date,...attendanceState(r),expected:attendanceState(originals[i])}));
   working(true);
   status('Saving attendance…');
+  idleWriteCount++;
   try {
     const {error} = await client.rpc('save_attendance_changes',{p_location:scope,p_changes:changes});
     if (error) throw error;
@@ -110,7 +111,7 @@ async function writeRows(rows, originals) {
     status(message);
     if (error.code === '40001') alert(message);
     return false;
-  } finally { if (sameScope()) working(false); }
+  } finally { idleWriteCount=Math.max(0,idleWriteCount-1);if (sameScope()) working(false); }
 }
 async function apply(value,fill=false){if(busy||!editor()||demoMode||locked||!picks.size)return;let targets=[...picks.values()];if(fill){if(targets.length!==1){status('Select one cell to fill the same shift down');return}const p=targets[0];targets=guards.filter(g=>g.name.toLowerCase().includes($('search').value.toLowerCase())&&g.joined_on<=p.d&&(!g.left_on||g.left_on>=p.d)).map(g=>({g,d:p.d,s:p.s}));value=records.get(p.g.id+'|'+p.d)?.[p.s]??null}if(targets.length>1&&!confirm('Update '+targets.length+' selected shifts?'))return;const before=new Map(),after=new Map();for(const {g,d,s} of targets){if(d.slice(0,7)!==$('month').value||d<g.joined_on||(g.left_on&&d>g.left_on))continue;const key=g.id+'|'+d,r=records.get(key)||{};if(!before.has(key)){const base={location_id:siteId,guard_id:g.id,duty_date:d,day_status:r.day_status??null,night_status:r.night_status??null,ot_shift:r.ot_shift||'night'};before.set(key,base);after.set(key,{...base})}const next=after.get(key);if(value==='P'&&next[s]!=='P'&&next[s==='day_status'?'night_status':'day_status']==='P')next.ot_shift=s==='day_status'?'day':'night';next[s]=value}if(!after.size)return;const action={before:[...before.values()],after:[...after.values()]};if(await writeRows(action.after,action.before)){undoStack.push(action);redoStack=[];picks.clear();render();status('Attendance saved')}}
 async function history(from,to,key){if(!from.length||busy||!editor()||demoMode)return;const action=from[from.length-1];if(action[key].some(r=>r.duty_date.slice(0,7)!==$('month').value)){status('Open the original month to undo or redo');return}if(await writeRows(action[key],action[key === 'before' ? 'after' : 'before'])){from.pop();to.push(action);picks.clear();render();status('Attendance saved')}}
@@ -393,7 +394,7 @@ $('publicCompany').onchange=()=>{publicSite=$('publicCompany').value;publicLoad(
 async function openReports(scope,inboxOnly=false){if(!role)return;const d=$('reportCenter');d.showModal();try{const {reports}=await import('./reports.js');await reports(client,$('reportCenterBody'),scope,$('month').value,inboxOnly)}catch(e){$('reportCenterBody').textContent=e.message}}$('ownerReports').onclick=()=>openReports(null);$('siteReports').onclick=()=>{if(editor())openReports(siteId)};$('closeReportCenter').onclick=()=>$('reportCenter').close();
 // Local admin inactivity guard. Not a server-side token lifetime policy.
 const ADMIN_IDLE_MS=30*60*1000, ADMIN_WARN_MS=60*1000;
-let idleTimer=0,idleLast=0,idlePersisted=0,idleLocking=false,idleSignedOut=false,idleSavingSince=0;
+let idleTimer=0,idleLast=0,idlePersisted=0,idleLocking=false,idleSignedOut=false,idleSavingSince=0,idleWriteCount=0;
 const idleKey=id=>'mj-admin-activity-v1-'+id;
 function idleStored(id){const raw=getPref(idleKey(id));if(raw===null)return null;const n=Number(raw);return Number.isFinite(n)&&n>=0?n:0}
 function idleExpired(id){const n=idleStored(id);return n!==null&&(n===0||n>Date.now()+60000||Date.now()-n>=ADMIN_IDLE_MS)}
@@ -404,10 +405,10 @@ function currentIdle(){const shared=idleStored(accountId);return shared===0?0:Ma
 function scheduleIdle(){clearTimeout(idleTimer);if(!accountId||!role||idleLocking)return;const left=ADMIN_IDLE_MS-(Date.now()-currentIdle());idleTimer=setTimeout(checkIdle,Math.max(0,left>ADMIN_WARN_MS?left-ADMIN_WARN_MS:Math.min(left,1000)))}
 function checkIdle(){if(!accountId||!role||idleLocking)return;const left=ADMIN_IDLE_MS-(Date.now()-currentIdle());if(left<=0){
  // Allow only a short grace for a write already underway, not background reads.
- if(dailySaving&&(!idleSavingSince||Date.now()-idleSavingSince<30000)){idleSavingSince ||= Date.now();idleTimer=setTimeout(checkIdle,500);return}
+ if((dailySaving||idleWriteCount>0)&&(!idleSavingSince||Date.now()-idleSavingSince<30000)){idleSavingSince ||= Date.now();idleTimer=setTimeout(checkIdle,500);return}
  void idleLogout(accountId);return
  }if(left<=ADMIN_WARN_MS){const d=$('idleWarning');$('idleCountdown').textContent=Math.ceil(left/1000)+' seconds';$('idleDraftNotice').hidden=!($('dailyDialog').open&&dirtyDaily().length);if(!document.hidden&&!d.open)d.showModal()}else hideIdleWarning();scheduleIdle()}
-function idleActivity(e){if(!e.isTrusted||!accountId||!role||idleLocking)return;if(Date.now()-currentIdle()>=ADMIN_IDLE_MS){e.preventDefault();e.stopImmediatePropagation();checkIdle();return}idleLast=Date.now();idleSavingSince=0;if(idleLast-idlePersisted>=5000||$('idleWarning').open){idlePersisted=idleLast;savePref(idleKey(accountId),String(idleLast))}hideIdleWarning();scheduleIdle()}
+function idleActivity(e){if(!e.isTrusted||!accountId||!role||idleLocking)return;if($('idleWarning').open&&e.target instanceof Node&&$('idleWarning').contains(e.target))return;if(Date.now()-currentIdle()>=ADMIN_IDLE_MS){e.preventDefault();e.stopImmediatePropagation();checkIdle();return}idleLast=Date.now();idleSavingSince=0;if(idleLast-idlePersisted>=5000||$('idleWarning').open){idlePersisted=idleLast;savePref(idleKey(accountId),String(idleLast))}hideIdleWarning();scheduleIdle()}
 async function idleLogout(id){if(idleLocking)return;idleLocking=true;stopIdleTimer();savePref(idleKey(id),'0');const discarded=$('dailyDialog').open&&dirtyDaily().length>0;
  stopSync();clearTimeout(dailyTimer);++sessionGeneration;++epoch;publicReadController?.abort();profileController?.abort();accountId='';role='';siteId=null;publicSite='';busy=false;publicPending=false;demoMode=false;autoDemo=false;personal=null;picks.clear();undoStack=[];redoStack=[];dailyDraft.clear();dailyScope=null;
  for(const d of document.querySelectorAll('dialog[open]'))d.close();$('dailyRows').replaceChildren();$('ownerConsole').replaceChildren();$('ownerConsole').hidden=true;$('adminHome').hidden=true;$('siteBar').hidden=true;$('app').hidden=true;$('admin').hidden=false;$('logout').hidden=true;$('role').textContent='VIEW ONLY';clearPublicRegister();showCompanyDirectory(true);
