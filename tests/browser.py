@@ -193,6 +193,36 @@ def run_staging(page):
     expect(p('#adminMobileNav')).to_be_hidden()
     print('Staging mobile daily entry passed: viewport fit, OT directions, autosave, undo, pending filter, bulk, copy, failed-save retention and logout (synthetic transport).')
 
+def run_owner(page, url):
+    page.goto(url + "/version.json")
+    page.set_content('<main id="ownerTest"></main>')
+    page.evaluate("""async () => {
+      const calls=[];
+      const site={id:'site-A',name:'Plant A',company_id:'company-A',active:true,public_attendance:true,day_target:5,night_target:4};
+      const admin={id:'admin-A',display_name:'Training Admin',username:'training',active:true,location_memberships:[{location_id:'site-A',active:true,can_attendance:true,can_guards:true,can_corrections:true}]};
+      window.ownerFixture={calls};
+      window.confirm=()=>true;
+      const db={auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},from(table){return {select(){return this},order(){return Promise.resolve({data:table==='companies'?[{id:'company-A',name:'Training',active:true}]:[site],error:null})}}},functions:{invoke:async(_, {body})=>{calls.push({action:body.action,id:body.id,username:body.username});const data=body.action==='list'?{admins:[admin]}:body.action==='dashboard'?{sites:[{...site,company:'Training',plant:'Plant A',guards:3,day_present:2,night_present:1,overtime:1}],activity:[]}:body.action==='recovery_list'?{data:[{date:'2026-12-10',raw_bytes:1024}]}:{ok:true};return {data,error:null}}}};
+      const {mountOwner}=await import('/owner.js');
+      await mountOwner(db,document.querySelector('#ownerTest'));
+    }""")
+    expect(page.get_by_text('Today’s overview')).to_be_visible()
+    expect(page.get_by_text('Training · Plant A',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Admins',exact=True).click()
+    page.get_by_text('Manage Admin',exact=True).click()
+    page.get_by_text('Replace Admin',exact=True).click()
+    replacement=page.locator('details').filter(has=page.locator('summary',has_text='Replace Admin')).last
+    replacement.get_by_text('Generate password',exact=True).click()
+    assert len(replacement.locator('input[autocomplete="new-password"]').input_value()) >= 12
+    replacement.get_by_label('New user ID').fill('new_training')
+    replacement.get_by_role('button',name='Save',exact=True).click()
+    expect(page.get_by_text('Saved successfully')).to_be_visible()
+    assert page.evaluate("ownerFixture.calls.some(c=>c.action==='replace_admin'&&c.username==='new_training')")
+    page.get_by_role('button',name='Manage Data',exact=True).click()
+    expect(page.get_by_text('Daily encrypted recovery snapshots')).to_be_visible()
+    expect(page.get_by_text('2026-12-10',exact=True)).to_be_visible()
+    print('Synthetic Super Admin dashboard, password generation, replacement and recovery list passed')
+
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(ROOT)))
     Thread(target=httpd.serve_forever,daemon=True).start()
@@ -215,6 +245,9 @@ def main():
             page.goto(f"http://127.0.0.1:{httpd.server_port}/staging/?qa-admin")
             run_staging(page)
             assert not errors, errors
+            owner_page=browser.new_page(service_workers='block')
+            run_owner(owner_page,f'http://127.0.0.1:{httpd.server_port}')
+            owner_page.close()
             browser.close()
             print("Chromium regression passed at 320, 360, 390, 430 and 1280px with synthetic public and admin data.")
     finally:
