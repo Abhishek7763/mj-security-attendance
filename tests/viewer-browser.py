@@ -21,6 +21,7 @@ try:
         expect(p("#companyChoices .company-choice")).to_have_count(2)
         expect(p("#companyDirectoryTitle")).to_contain_text("Attendance Management System")
         expect(p(".portal-footer")).to_contain_text("Abhishek Kumar")
+        expect(p(".portal-hero-note")).to_contain_text("No login required")
         for width in [320,360,390,650,768,1280,1440]:
             page.set_viewport_size({"width":width,"height":650})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), f"homepage overflow at {width}"
