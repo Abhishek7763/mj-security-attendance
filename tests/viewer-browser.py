@@ -24,7 +24,7 @@ try:
         expect(p(".portal-hero-note")).to_contain_text("No login required")
         for width in [320,360,390,650,768,1280,1440]:
             page.set_viewport_size({"width":width,"height":650})
-            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), f"homepage overflow at {width}"
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), f"homepage overflow at {width}: " + str(page.evaluate("Array.from(document.querySelectorAll(\'#companyDirectory *,header *\')).filter(e=>{const r=e.getBoundingClientRect();return r.width&& (r.right>innerWidth+1||r.left< -1)}).slice(0,12).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right,e.getBoundingClientRect().left])"))
             expect(p("#companySearch")).to_be_visible()
             expect(p("#companyChoices .company-choice").first).to_be_visible()
             expect(p(".portal-footer")).to_be_visible()
