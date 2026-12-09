@@ -19,11 +19,25 @@ try:
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         p = page.locator
         expect(p("#companyChoices .company-choice")).to_have_count(2)
+        expect(p("#companyDirectoryTitle")).to_contain_text("Attendance Management System")
+        expect(p(".portal-footer")).to_contain_text("Abhishek Kumar")
+        for width in [320,360,390,650,768,1280,1440]:
+            page.set_viewport_size({"width":width,"height":650})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), f"homepage overflow at {width}"
+            expect(p("#companySearch")).to_be_visible()
+            expect(p("#companyChoices .company-choice").first).to_be_visible()
+            expect(p(".portal-footer")).to_be_visible()
+            assert p(".portal-footer").evaluate("e=>e.getBoundingClientRect().bottom<=document.documentElement.scrollHeight+1")
+        page.evaluate("document.documentElement.dataset.theme='dark'")
+        expect(p("#companyChoices .company-choice").first).to_be_visible()
+        page.evaluate("document.documentElement.dataset.theme='light'")
+        page.set_viewport_size({"width":390,"height":850})
         p("#companySearch").fill("Site B")
         expect(p("#companyChoices .company-choice")).to_have_count(1)
         p("#companySearch").fill("")
         p("#companyChoices .company-choice").first.click()
         expect(p("#grid tbody tr")).to_have_count(3)
+        expect(p(".portal-footer")).to_be_hidden()
         assert [int(x) for x in p("#stats b").all_text_contents()] == [3,1,1,2]
         assert [int(x) for x in p("#grid tfoot td.strength").all_text_contents()[3:5]] == [1,1]
         page.evaluate("window.beforeCell=document.querySelector(\'#grid tbody tr td.slot\');window.fixture.firstDay=\'A\';document.querySelector(\'#refresh\').click()")
