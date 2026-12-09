@@ -37,6 +37,20 @@ try:
         expect(p("#portalCompanyCount")).to_have_text("2 locations")
         assert p("#companyChoices").evaluate("e=>getComputedStyle(e).display") == "grid"
         expect(p("#portalHelpTitle")).to_be_visible()
+        expect(p("#portalDate")).to_have_text(page.evaluate("new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())"))
+        p("#portalMenu summary").click()
+        p("#portalTheme").select_option("dark")
+        assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+        p("#portalTheme").select_option("light")
+        p("#portalMenu summary").click()
+        p("#companyChoices .portal-favourite").last.click()
+        expect(p("#companyChoices .company-choice").first).to_contain_text("Site B")
+        expect(p("#companyChoices .portal-favourite").first).to_have_attribute("aria-pressed","true")
+        page.reload()
+        expect(p("#companyChoices .company-choice").first).to_contain_text("Site B")
+        p("#companyChoices .portal-favourite").first.click()
+        expect(p("#companyChoices .company-choice").first).to_contain_text("Site A")
+        page.mouse.move(0,0)
         p("#portalSwipeMode").click()
         expect(p("#portalSliderControls")).to_be_visible()
         expect(p("#portalSlideCount")).to_have_text("1 / 2")
@@ -61,6 +75,11 @@ try:
         p("#companyChoices .company-choice").first.click()
         expect(p("#grid tbody tr")).to_have_count(3)
         expect(p(".portal-footer")).to_be_hidden()
+        p("#changePublicCompany").click()
+        expect(p("#portalRecent")).to_be_visible()
+        expect(p("#portalRecentName")).to_contain_text("Site A")
+        p("#portalRecentOpen").click()
+        expect(p("#grid tbody tr")).to_have_count(3)
         assert [int(x) for x in p("#stats b").all_text_contents()] == [3,1,1,2]
         assert [int(x) for x in p("#grid tfoot td.strength").all_text_contents()[3:5]] == [1,1]
         page.evaluate("window.beforeCell=document.querySelector(\'#grid tbody tr td.slot\');window.fixture.firstDay=\'A\';document.querySelector(\'#refresh\').click()")

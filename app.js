@@ -271,8 +271,34 @@ function clearPublicRegister() {
 }
 
 function showCompanyDirectory(show){$('app').classList.toggle('company-directory-mode',show);$('companyDirectory').hidden=!show;if(show)$('publicCompanySwitch').hidden=true;}
-let directorySites=[],directorySignature='';function renderCompanyDirectory(sites,message){directorySites=sites;const signature=JSON.stringify([sites,message||'', $('companySearch').value]);if(signature===directorySignature)return;directorySignature=signature;const list=$('companyChoices');$('companyDirectoryStatus').textContent=message||(!sites.length?'No published attendance yet.':'Select a company to view attendance.');const term=$('companySearch').value.trim().toLowerCase();const sorted=sites.filter(s=>(s.companies.name+' '+s.name).toLowerCase().includes(term)).sort((a,b)=>guardNameOrder.compare(a.companies.name,b.companies.name)||guardNameOrder.compare(a.name,b.name));if(term&&!sorted.length){list.replaceChildren(el('p','No matching company or plant.'));return}list.replaceChildren(...sorted.map(s=>{const b=el('button','','company-choice');b.type='button';const logo=el('span','', 'company-choice-icon');logo.textContent=s.companies.name.trim().slice(0,2).toUpperCase();const label=el('span','','company-choice-label');label.append(el('strong',s.companies.name),el('small',s.name+' · View attendance'));b.append(logo,label,el('span','›','company-choice-arrow'));b.onclick=()=>{publicSite=s.id;$('search').value='';$('attendanceFilter').value='all';$('weekView').value='0';showCompanyDirectory(false);$('publicCompanySwitch').hidden=false;$('publicCompanyName').textContent=s.companies.name+' · '+s.name;publicLoad()};return b}));}
-$('companySearch').oninput=()=>renderCompanyDirectory(directorySites);$('companyDirectoryRetry').onclick=()=>publicLoad();
+// Browser-only preferences; never authorize or cache attendance.
+let directorySites=[],directorySignature='',directoryMessage='';
+let portalFavourites=[];try{const stored=JSON.parse(getPref('mj-portal-favourites')||'[]');if(Array.isArray(stored))portalFavourites=[...new Set(stored.filter(x=>typeof x==='string'))].slice(0,100)}catch{}
+let portalRecent=getPref('mj-portal-recent')||'';
+function rememberPortalSite(id){if(portalRecent!==id){portalRecent=id;savePref('mj-portal-recent',id);directorySignature=''}}
+function openPortalSite(s){publicSite=s.id;$('search').value='';$('attendanceFilter').value='all';$('weekView').value='0';showCompanyDirectory(false);$('publicCompanySwitch').hidden=false;$('publicCompanyName').textContent=s.companies.name+' · '+s.name;publicLoad()}
+function renderCompanyDirectory(sites,message=''){
+ directorySites=sites;directoryMessage=message;
+ const signature=JSON.stringify([sites,message,$('companySearch').value,portalFavourites,portalRecent]);if(signature===directorySignature)return;directorySignature=signature;
+ const list=$('companyChoices'),recent=$('portalRecent'),term=$('companySearch').value.trim().toLowerCase();
+ $('companyDirectoryStatus').textContent=message||(!sites.length?'No published attendance yet.':'Select your company to view attendance.');
+ const previous=sites.find(s=>s.id===portalRecent);recent.hidden=!!term||!previous;
+ if(previous){$('portalRecentName').textContent=previous.companies.name+' · '+previous.name;$('portalRecentOpen').onclick=()=>openPortalSite(previous)}else{$('portalRecentName').textContent='';$('portalRecentOpen').onclick=null}
+ const sorted=sites.filter(s=>(s.companies.name+' '+s.name).toLowerCase().includes(term)).sort((a,b)=>Number(portalFavourites.includes(b.id))-Number(portalFavourites.includes(a.id))||guardNameOrder.compare(a.companies.name,b.companies.name)||guardNameOrder.compare(a.name,b.name));
+ if(term&&!sorted.length){list.replaceChildren(el('p','No matching company or plant.'));return}
+ list.replaceChildren(...sorted.map(s=>{
+  const card=el('div','','portal-company-card');card.dataset.site=s.id;
+  const btn=el('button','','company-choice');btn.type='button';
+  const logo=el('span','','company-choice-icon');logo.textContent=s.companies.name.trim().slice(0,3).toUpperCase();
+  const label=el('span','','company-choice-label');label.append(el('strong',s.companies.name),el('small',s.name));
+  const action=el('span','View attendance register','portal-card-action');action.append(el('span','→','portal-card-arrow'));
+  btn.append(logo,label,action);btn.onclick=()=>openPortalSite(s);
+  const fav=el('button',portalFavourites.includes(s.id)?'★':'☆','portal-favourite');fav.type='button';fav.setAttribute('aria-pressed',String(portalFavourites.includes(s.id)));fav.setAttribute('aria-label',(portalFavourites.includes(s.id)?'Remove favourite: ':'Add favourite: ')+s.companies.name+' · '+s.name);fav.title=fav.getAttribute('aria-label');
+  fav.onclick=()=>{const exists=portalFavourites.includes(s.id);portalFavourites=exists?portalFavourites.filter(id=>id!==s.id):[s.id,...portalFavourites].slice(0,100);savePref('mj-portal-favourites',JSON.stringify(portalFavourites));renderCompanyDirectory(directorySites,directoryMessage);const replacement=Array.from(list.children).find(x=>x.dataset.site===s.id)?.querySelector('.portal-favourite');replacement?.focus({preventScroll:true})};
+  card.append(btn,fav);return card
+ }));
+}
+$('companySearch').oninput=()=>renderCompanyDirectory(directorySites,directoryMessage);$('companyDirectoryRetry').onclick=()=>publicLoad();
 $('changePublicCompany').onclick=()=>{publicReadController?.abort();++epoch;publicSite='';clearPublicRegister();$('publicCompany').hidden=true;showCompanyDirectory(true);publicLoad()};
 let pendingPublicList=null;
 function publicList(){if(!pendingPublicList){const request=client.functions.invoke('view-attendance',{body:{action:'public_list'}});pendingPublicList=request;const clear=()=>{if(pendingPublicList===request)pendingPublicList=null};request.then(clear,clear)}return pendingPublicList}
@@ -339,6 +365,7 @@ async function publicLoad() {
       loadFailed = false;
       render();
     }
+    rememberPortalSite(site.id);
     status('Attendance updated · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
   } catch (error) {
     if (!current()) return;
