@@ -214,3 +214,7 @@ See `FINAL-STABLE-BUILD.md`. Preserve approved Build 71 UI and all functions. St
 
 ## Build 73 — register readability (candidate)
 Owner-approved exception to UI freeze, limited to monthly register. Weekday labels, distinct D/N header tones, date-pair dividers, today column borders and blank shading, stronger P/O/A and totals, clearer names, not-marked legend. Both themes and screen sizes; unchanged register geometry settings, permissions, attendance rules, data, four duty modes and PDF generator. Full CI and real-device verification separate.
+
+
+## Build 74 — reading navigation polish (candidate)
+Wrapped guard names, persistent selected-row boundary without changing P/O/A colors, mobile and desktop Today jump respecting actual frozen name width and zoom, no unnecessary current-month fetch, correct weekly navigation and return from summary. Preserve all four duty modes and write logic. Build 73 CI passed; combined candidate must pass before release.

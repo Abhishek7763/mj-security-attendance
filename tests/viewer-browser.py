@@ -135,6 +135,27 @@ try:
                 assert p("#grid tbody td.slot[data-today=true][data-shift=night_status]").first.evaluate("e=>getComputedStyle(e).borderRightColor") == ("rgb(119, 181, 247)" if theme=="dark" else "rgb(67, 132, 209)")
         page.evaluate("document.documentElement.dataset.theme='light'")
         page.set_viewport_size({"width":390,"height":850})
+        # Today navigation respects the actual frozen width and does not refetch the current month.
+        page.emulate_media(reduced_motion="reduce")
+        for width in [320,390,1280]:
+            page.set_viewport_size({"width":width,"height":850})
+            page.evaluate("""()=>{const z=document.querySelector('#zoom');z.value='100';z.dispatchEvent(new Event('input'));document.querySelector('#grid').scrollLeft=0}""")
+            assert p("#grid tbody td.name .guard-link").first.evaluate("e=>getComputedStyle(e).whiteSpace")=="normal"
+            expect(p("#grid tbody td.name .guard-link").first).to_have_attribute("title",p("#grid tbody td.name .guard-link").first.inner_text())
+            page.evaluate("window.beforeTodayReads=fixture.reads")
+            p("#viewerCurrent" if width<=600 else "#today").click()
+            expect(p("#grid th.today[data-date]")).to_have_count(1)
+            assert page.evaluate("fixture.reads===window.beforeTodayReads")
+            assert p("#grid th.today[data-date]").evaluate("""e=>{const r=e.getBoundingClientRect(),g=e.closest('#grid'),b=g.getBoundingClientRect(),n=g.querySelector('thead th.name').getBoundingClientRect();return r.right>n.right&&r.left<b.right}"""),width
+        page.set_viewport_size({"width":390,"height":850})
+        p("#weekView").select_option("1")
+        p("#viewerCurrent").click()
+        expect(p("#grid th.today[data-date]")).to_have_count(1)
+        p("#weekView").select_option("0")
+        p("#registerView").click()
+        p("#viewerCurrent").click()
+        assert not p("#grid").evaluate("e=>e.classList.contains('summary-view')")
+        page.emulate_media(reduced_motion="no-preference")
         page.evaluate("window.beforeCell=document.querySelector(\'#grid tbody tr td.slot\');window.fixture.firstDay=\'A\';document.querySelector(\'#refresh\').click()")
         expect(p("#grid tbody tr td.slot").first).to_have_text("A")
         assert page.evaluate("beforeCell===document.querySelector(\'#grid tbody tr td.slot\')")
@@ -162,6 +183,7 @@ try:
         p("#remember").click()
         p("#closeReport").click()
         expect(p("#grid tbody tr.selected-row")).to_have_count(1)
+        assert p("#grid tbody tr.selected-row td.name").evaluate("e=>getComputedStyle(e).borderBottomColor")=="rgb(103, 149, 210)"
         page.evaluate("fixture.profileFail=true")
         p("#viewerPersonalButton").click()
         expect(p("#report .mj-profile-error")).to_be_visible()
