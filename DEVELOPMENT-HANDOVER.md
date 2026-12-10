@@ -210,3 +210,7 @@ Owner reported successful attendance save, offline/reconnect, Realtime, admin pe
 
 ## Build 72 — final maintenance candidate (2026-12-10)
 See `FINAL-STABLE-BUILD.md`. Preserve approved Build 71 UI and all functions. Stable promotion requires full CI and deployment verification. No new features or production data changes.
+
+
+## Build 73 — register readability (candidate)
+Owner-approved exception to UI freeze, limited to monthly register. Weekday labels, distinct D/N header tones, date-pair dividers, today column borders and blank shading, stronger P/O/A and totals, clearer names, not-marked legend. Both themes and screen sizes; unchanged register geometry settings, permissions, attendance rules, data, four duty modes and PDF generator. Full CI and real-device verification separate.

@@ -116,6 +116,25 @@ try:
         expect(p("#grid tbody tr")).to_have_count(3)
         assert [int(x) for x in p("#stats b").all_text_contents()] == [3,1,1,2]
         assert [int(x) for x in p("#grid tfoot td.strength").all_text_contents()[3:5]] == [1,1]
+        # Register readability: weekday follows the actual date; both shifts and footer identify today.
+        assert p("#grid th[data-date]").evaluate_all("""nodes=>nodes.every(n=>n.dataset.weekday===['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(n.dataset.date+'T12:00:00').getDay()])""")
+        expect(p("#grid thead th.today[data-date]")).to_have_count(1)
+        expect(p("#grid tbody td.slot[data-today=true]")).to_have_count(6)
+        expect(p("#grid tfoot td[data-today=true]")).to_have_count(2)
+        expect(p("#grid thead th[data-shift=day_status]").first).to_have_attribute("title","Day shift")
+        expect(p("#grid thead th[data-shift=night_status]").first).to_have_attribute("title","Night shift")
+        expect(p(".register-footer .legend")).to_contain_text("Not marked")
+        for width in [320,390,1280]:
+            page.set_viewport_size({"width":width,"height":850})
+            for theme in ["light","dark"]:
+                page.evaluate("(theme)=>document.documentElement.dataset.theme=theme",theme)
+                assert p("#grid tbody td.slot.p").first.evaluate("e=>getComputedStyle(e).fontWeight") == "750"
+                assert p("#grid tbody td.slot.o").first.evaluate("e=>getComputedStyle(e).backgroundColor") != p("#grid tbody td.slot.p").first.evaluate("e=>getComputedStyle(e).backgroundColor")
+                assert p("#grid tbody tr td.name").first.evaluate("e=>getComputedStyle(e).position") == "sticky"
+                assert p("#grid thead th[data-date]").first.evaluate("e=>getComputedStyle(e).position") == "sticky"
+                assert p("#grid tbody td.slot[data-today=true][data-shift=night_status]").first.evaluate("e=>getComputedStyle(e).borderRightColor") == ("rgb(119, 181, 247)" if theme=="dark" else "rgb(67, 132, 209)")
+        page.evaluate("document.documentElement.dataset.theme='light'")
+        page.set_viewport_size({"width":390,"height":850})
         page.evaluate("window.beforeCell=document.querySelector(\'#grid tbody tr td.slot\');window.fixture.firstDay=\'A\';document.querySelector(\'#refresh\').click()")
         expect(p("#grid tbody tr td.slot").first).to_have_text("A")
         assert page.evaluate("beforeCell===document.querySelector(\'#grid tbody tr td.slot\')")
