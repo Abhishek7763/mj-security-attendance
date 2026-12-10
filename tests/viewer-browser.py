@@ -197,7 +197,8 @@ try:
         expect(p("#grid tbody td.read-cross")).to_have_count(6)
         expect(p("#grid thead th.read-cross")).to_have_count(3)
         # A no-op render must not rewrite selected-date cells or lose their highlight.
-        assert page.evaluate("""async()=>{const cells=[...document.querySelectorAll('#grid tbody td.slot')];let changes=0;const observer=new MutationObserver(m=>changes+=m.length);for(const cell of cells)observer.observe(cell,{attributes:true,attributeFilter:['class']});document.querySelector('#search').dispatchEvent(new Event('input'));await Promise.resolve();observer.disconnect();return changes===0}""")
+        mutations=page.evaluate("""async()=>{const cells=[...document.querySelectorAll('#grid tbody td.slot')],changes=[];const observer=new MutationObserver(m=>changes.push(...m.map(x=>[x.target.dataset.day,x.oldValue,x.target.className])));for(const cell of cells)observer.observe(cell,{attributes:true,attributeOldValue:true,attributeFilter:['class']});document.querySelector('#search').dispatchEvent(new Event('input'));await Promise.resolve();observer.disconnect();return changes}""")
+        assert not mutations,mutations
         p("#weekView").select_option("0")
         expect(p("#singleDayTools")).to_be_hidden()
         page.set_viewport_size({"width":390,"height":850})
