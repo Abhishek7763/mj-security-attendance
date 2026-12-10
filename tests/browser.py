@@ -227,11 +227,28 @@ def run_admin_v2(page):
         page.set_viewport_size({"width":width,"height":650})
         p("#adminNavDuty").click()
         expect(p("#dailyQuickPanel")).to_be_visible()
+        # Regression: the old row controls were still displayed despite hidden attributes.
+        row = p("#dailyRows .daily-row").first
+        expect(row.locator(":scope > .daily-controls")).to_be_hidden()
+        expect(row.locator(":scope > .daily-identity")).to_be_hidden()
+        expect(row.locator(":scope > .daily-select-guard")).to_be_visible()
+        expect(row.locator(":scope > .daily-quick-apply")).to_be_visible()
+        assert row.evaluate("""e=>{const r=e.getBoundingClientRect(),c=e.querySelector('.daily-select-guard').getBoundingClientRect(),b=e.querySelector('.daily-quick-apply').getBoundingClientRect();return b.width>r.width*.7&&b.left>=c.right-1&&b.right<=r.right+1&&Math.abs(b.top+b.height/2-c.top-c.height/2)<3}"""), f"quick grid broken at {width}"
+        assert row.locator(".daily-quick-apply strong").evaluate("e=>e.getBoundingClientRect().width>100"),width
         assert p("#dailyDialog").evaluate("e=>e.scrollWidth<=e.clientWidth+1"),width
         assert p("#dailyRows").evaluate("e=>e.clientHeight>30"),width
         expect(p("#dailySave")).to_be_visible()
         p("#dailyClassicToggle").click()
+        expect(p("#dailyQuickPanel")).to_be_hidden()
+        expect(row.locator(":scope > .daily-quick-apply")).to_be_hidden()
+        expect(row.locator(":scope > .daily-select-guard")).to_be_hidden()
+        expect(row.locator(":scope > .daily-identity")).to_be_visible()
+        expect(row.locator(":scope > .daily-controls")).to_be_visible()
         expect(p("#dailyRows .daily-choice").first).to_be_visible()
+        assert row.locator(".daily-controls").evaluate("e=>e.getBoundingClientRect().width>=150"),width
+        p("#dailyQuickToggle").click()
+        expect(row.locator(":scope > .daily-controls")).to_be_hidden()
+        expect(row.locator(":scope > .daily-quick-apply")).to_be_visible()
         p("#dailyClose").click()
     page.set_viewport_size({"width":390,"height":850})
     p("#dailyEntry").click()
