@@ -22,6 +22,34 @@ try:
         expect(p("#companyDirectoryTitle")).to_contain_text("Attendance Management System")
         expect(p(".portal-footer")).to_contain_text("Abhishek Kumar")
         expect(p(".portal-hero-note")).to_contain_text("No login required")
+        # Final Design V1.0: production login visual layout and cancel flow.
+        # Authentication itself is covered by tests/browser.py using synthetic data.
+        for width in [320, 360, 390, 430, 768, 1280, 1440]:
+            page.set_viewport_size({"width":width,"height":650})
+            p("#admin").click()
+            expect(p("#login")).to_be_visible()
+            expect(p("#app")).to_be_hidden()
+            expect(p("#login h1")).to_have_text("Welcome Back")
+            expect(p("#email")).to_be_visible()
+            expect(p("#password")).to_be_visible()
+            expect(p("#signIn")).to_be_enabled()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), f"login overflow at {width}"
+            assert p("#login").evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1}")
+            p("#password").fill("synthetic-only")
+            p("#togglePassword").click()
+            expect(p("#password")).to_have_attribute("type","text")
+            p("#togglePassword").click()
+            expect(p("#password")).to_have_attribute("type","password")
+            page.evaluate("document.documentElement.dataset.theme='dark'")
+            expect(p("#login")).to_be_visible()
+            assert p("#login").evaluate("e=>getComputedStyle(e).backgroundColor") != "rgb(255, 255, 255)"
+            page.evaluate("document.documentElement.dataset.theme='light'")
+            p("#cancelLogin").click()
+            expect(p("#login")).to_be_hidden()
+            expect(p("#password")).to_have_value("")
+            expect(p("#companyDirectory")).to_be_visible()
+            expect(p("#companyChoices .company-choice")).to_have_count(2)
+
         for width in [320,360,390,650,768,1280,1440]:
             page.set_viewport_size({"width":width,"height":650})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), f"homepage overflow at {width}: " + str(page.evaluate("Array.from(document.querySelectorAll(\'#companyDirectory *,header *\')).filter(e=>{const r=e.getBoundingClientRect();return r.width&& (r.right>innerWidth+1||r.left< -1)}).slice(0,12).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right,e.getBoundingClientRect().left])"))
@@ -78,6 +106,12 @@ try:
         p("#changePublicCompany").click()
         expect(p("#portalRecent")).to_be_visible()
         expect(p("#portalRecentName")).to_contain_text("Site A")
+        # Two published locations and a recent location fit the normal mobile viewport.
+        page.set_viewport_size({"width":390,"height":650})
+        page.evaluate("window.scrollTo(0,0)")
+        assert p(".portal-footer").evaluate("e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1}"), "developer credit below fold at 390x650"
+        page.set_viewport_size({"width":390,"height":850})
+
         p("#portalRecentOpen").click()
         expect(p("#grid tbody tr")).to_have_count(3)
         assert [int(x) for x in p("#stats b").all_text_contents()] == [3,1,1,2]
