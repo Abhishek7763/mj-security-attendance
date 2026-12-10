@@ -226,3 +226,7 @@ Single-day date range with within-month previous/next, daily hours, all-active-g
 
 ## Build 76 — final speed and stability candidate
 See FINAL-STABLE-BUILD.md. Preserve approved Build 75 user experience. Full CI and live deployment verification required. No new feature or backend changes.
+
+
+## Build 77 — Super Admin company-management safety fix
+Admin deletion intentionally retains company and attendance. Manage Data now explicitly offers Remove from website (archive), Edit company name, Restore company, and permanent delete only for archived unused companies after metadata download, typed confirmation, and verified Super Admin password. Transactional backend denies any guard, attendance, audit, lock, correction, viewer link or membership dependencies. No real data deletion during rollout. Approved Build 76 register/UI unchanged. Deploy migration and edge update before frontend.

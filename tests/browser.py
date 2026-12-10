@@ -380,9 +380,9 @@ def run_owner(page, url):
       const calls=[];
       const site={id:'site-A',name:'Plant A',company_id:'company-A',active:true,public_attendance:true,day_target:5,night_target:4};
       const admin={id:'admin-A',display_name:'Training Admin',username:'training',active:true,location_memberships:[{location_id:'site-A',active:true,can_attendance:true,can_guards:true,can_corrections:true}]};
-      window.ownerFixture={calls};
+      const company={id:'company-A',name:'Training',active:true};window.ownerFixture={calls,company};
       window.confirm=()=>true;
-      const db={auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},from(table){return {select(){return this},order(){return Promise.resolve({data:table==='companies'?[{id:'company-A',name:'Training',active:true}]:[site],error:null})}}},functions:{invoke:async(_, {body})=>{calls.push({action:body.action,id:body.id,username:body.username});const data=body.action==='list'?{admins:[admin]}:body.action==='dashboard'?{sites:[{...site,company:'Training',plant:'Plant A',guards:3,day_present:2,night_present:1,overtime:1}],activity:[]}:body.action==='recovery_list'?{data:[{date:'2026-12-10',raw_bytes:1024}]}:{ok:true};return {data,error:null}}}};
+      const db={auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},from(table){return {select(){return this},update(v){this.changes=v;return this},eq(){return this},single(){Object.assign(company,this.changes);return Promise.resolve({data:company,error:null})},order(){return Promise.resolve({data:table==='companies'?[company]:[site],error:null})}}},functions:{invoke:async(_, {body})=>{calls.push({action:body.action,id:body.id,username:body.username});const data=body.action==='list'?{admins:[admin]}:body.action==='dashboard'?{sites:[{...site,company:'Training',plant:'Plant A',guards:3,day_present:2,night_present:1,overtime:1}],activity:[]}:body.action==='recovery_list'?{data:[{date:'2026-12-10',raw_bytes:1024}]}:{ok:true};return {data,error:null}}}};
       const {mountOwner}=await import('/owner.js');
       await mountOwner(db,document.querySelector('#ownerTest'));
     }""")
@@ -400,6 +400,17 @@ def run_owner(page, url):
     assert page.evaluate("ownerFixture.calls.some(c=>c.action==='replace_admin'&&c.username==='new_training')")
     page.get_by_role('button',name='Manage Data',exact=True).click()
     expect(page.get_by_text('Daily encrypted recovery snapshots')).to_be_visible()
+    company=page.locator('.company-management')
+    expect(company.get_by_role('button',name='Edit company name')).to_be_visible()
+    page.evaluate("window.prompt=()=> 'Renamed training'")
+    company.get_by_role('button',name='Edit company name').click()
+    expect(company.get_by_text('Renamed training',exact=True)).to_be_visible()
+    company.get_by_role('button',name='Remove from website (archive)').click()
+    expect(company.get_by_text('Archived · hidden from website',exact=False)).to_be_visible()
+    company.get_by_text('Permanently delete unused company',exact=True).click()
+    expect(company.get_by_role('button',name='Delete empty company')).to_be_disabled()
+    company.get_by_role('button',name='Restore company').click()
+    expect(company.get_by_role('button',name='Remove from website (archive)')).to_be_visible()
     expect(page.get_by_text('2026-12-10',exact=True)).to_be_visible()
     print('Synthetic Super Admin dashboard, password generation, replacement and recovery list passed')
 
