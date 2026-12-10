@@ -223,6 +223,7 @@ function dailyControlState(){
  $('dailyApplyPending').disabled=!can||mode==='C'||![...dailyDraft.values()].some(dailyPendingItem);
  $('dailyUndo').disabled=!can||(!dailyHistory.length&&!undoStack.length);
  for(const id of ['dailyQuickToggle','dailyClassicToggle','dailyMode','dailyAllDay','dailyAllNight','dailyCopy','dailyCopyReplace'])$(id).disabled=dailySaving||dailyCopying;
+ for(const control of $('dailyRows').querySelectorAll('button,input'))control.disabled=!can;
 }
 function dailyFeedback(){const n=dirtyDaily().length;let day=0,night=0,ot=0,absent=0,pending=0;for(const {v} of dailyDraft.values()){const d=v.day_status==='P',t=v.night_status==='P';day+=Number(d);night+=Number(t);ot+=Number(d&&t);absent+=Number(!d&&!t&&(v.day_status==='A'||v.night_status==='A'));pending+=Number(!v.day_status&&!v.night_status)}$('dailyLive').textContent='Day shift '+day+' · Night shift '+night+' · OT '+ot+' · Absent '+absent+' · Pending '+pending;$('dailySave').disabled=dailySaving||dailyCopying||!n;$('dailyStatus').textContent=dailySaving?'Saving…':n?n+' pending change'+(n===1?'':'s')+(navigator.onLine?'':' · Offline'):'All changes saved';dailyControlState()}
 function queueDaily(){clearTimeout(dailyTimer);dailyFeedback();if($('dailyAuto').checked&&navigator.onLine&&dirtyDaily().length)dailyTimer=setTimeout(()=>saveDaily(false),700)}
@@ -263,7 +264,7 @@ async function saveDaily(close=false){
  $('dailyStatus').textContent='Not saved. Changes remain here. Review the register message, then retry or close and refresh.';return false;
  }finally{dailySaving=false;$('dailyDate').disabled=false;for(const b of $('dailyRows').querySelectorAll('button,input'))b.disabled=false;$('dailySave').disabled=!dirtyDaily().length;dailyControlState();if(!dirtyDaily().length)dailyFeedback();}
 }
-function openDaily(day){if(!editor()||busy||locked||demoMode)return;dailyScope=siteId;dailyCopying=false;$('dailyLocation').textContent=siteLabel;$('dailySearch').value='';$('dailyPending').checked=false;$('dailyCopyReplace').checked=false;$('dailyDate').min=date(1);$('dailyDate').max=date(days());$('dailyDate').value=day;dailyQuick=true;$('dailyMode').value='D';$('dailyDialog').showModal();renderDaily()}
+function openDaily(day){if(!editor()||busy||locked||demoMode)return;dailyScope=siteId;dailyCopying=false;$('dailyDate').disabled=false;$('dailyLocation').textContent=siteLabel;$('dailySearch').value='';$('dailyPending').checked=false;$('dailyCopyReplace').checked=false;$('dailyDate').min=date(1);$('dailyDate').max=date(days());$('dailyDate').value=day;dailyQuick=true;$('dailyMode').value='D';$('dailyDialog').showModal();renderDaily()}
 $('dailyEntry').onclick=()=>openDaily(localToday().slice(0,7)===$('month').value?localToday():date(1));
 $('dailyDate').onchange=()=>{if(dailySaving||dailyCopying)return;if(dirtyDaily().length&&!confirm('Discard pending changes?')){$('dailyDate').value=[...dailyDraft.values()][0]?.v.duty_date||date(1);return}renderDaily()};
 function closeDaily(event){if(dailySaving||dailyCopying){event?.preventDefault();return}if(dirtyDaily().length&&!confirm('Discard pending changes?')){event?.preventDefault();return}clearTimeout(dailyTimer);$('dailyDialog').close()}
