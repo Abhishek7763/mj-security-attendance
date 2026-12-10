@@ -1,3 +1,8 @@
+# Final UI and feature freeze — Build 76 candidate
+
+Approved baseline: Build 75 (63ed02a8230407101fe1a414181d9c6f107c9989). No additional features or layout redesign. Preserve homepage, login, Excel register with daily/week/month/summary, four duty modes, admin, light/dark themes and PDF. Maintenance changes: reuse month record lookups within render, skip pick key construction when no selection, preserve cross-highlight and hover class across no-op updates, avoid replacing unchanged search emphasis, correct daily hours footer label and active-guard daily shift strength; Fit leaves zoom preference unchanged in fixed-width views. No data, schema, auth or save/OT rule changes. Compare exact candidate with Build 75 in synthetic Chromium; verify full CI and Pages deployment before calling stable. Physical-device and live-auth/network verification remain separate. Preserve previous freeze and rollback history; no technical branch protection changes. Future changes only for confirmed bugs, security, dependency, backup and performance maintenance. Rollback by reverting maintenance merge to Build 75. Keep tests and encrypted recovery procedures; verify actual backup freshness separately.
+
+## Prior freeze record
 # Final maintenance / UI freeze — Build 72 candidate
 
 Approved baseline: Build 71 (29ad301eaf8cd37e1f7190bf459ba72d7eee2922).

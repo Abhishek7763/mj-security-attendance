@@ -39,6 +39,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox'])
     baseline=measure(browser,Path(sys.argv[1]))
     previous=measure(browser,Path(sys.argv[2])) if len(sys.argv)>2 else None
+    previous75=measure(browser,Path(sys.argv[3])) if len(sys.argv)>3 else None
     candidate=measure(browser,ROOT)
     browser.close()
 assert baseline['cells']==candidate['cells'],(baseline,candidate)
@@ -51,3 +52,8 @@ if previous is not None:
     assert previous['cells']==candidate['cells'] and previous['retained'] and candidate['retained'],(previous,candidate)
     print('STABLE72_BENCHMARK '+json.dumps({'previous71':previous,'candidate72':candidate,'median_improvement_percent':round(100*(1-candidate['median_ms']/max(.01,previous['median_ms'])),1)}))
     assert candidate['median_ms'] < max(previous['median_ms']*1.30,previous['median_ms']+10),(previous,candidate)
+
+if previous75 is not None:
+    assert previous75['cells']==candidate['cells'] and previous75['retained'] and candidate['retained']
+    print('FINAL76_BENCHMARK '+json.dumps({'previous75':previous75,'candidate76':candidate,'median_improvement_percent':round(100*(1-candidate['median_ms']/max(.01,previous75['median_ms'])),1)}))
+    assert candidate['median_ms'] < max(previous75['median_ms']*1.25,previous75['median_ms']+5),(previous75,candidate)
