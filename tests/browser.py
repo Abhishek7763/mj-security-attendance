@@ -79,6 +79,7 @@ def run(page):
     assert page.evaluate("fixture.channels.map(c=>c.filters.map(f=>f.filter))") == [["location_id=eq.A"] * 4]
     assert page.evaluate("fixture.channels[0].filters.map(f=>f.event)") == ["INSERT","UPDATE","INSERT","UPDATE"]
     p("#dailyEntry").click()
+    p("#dailyDialog .daily-options summary").click()
     p("#dailyClassicToggle").click()
     p("#dailyRows .daily-choice").first.click()
     before = page.evaluate("fixture.reads")
@@ -226,7 +227,20 @@ def run_admin_v2(page):
     for width in [320,360,390,430,768,1280,1440]:
         page.set_viewport_size({"width":width,"height":650})
         p("#adminNavDuty").click()
+        expect(p("#dailySimpleHint")).to_be_visible()
+        expect(p("#dailyQuickPanel")).to_be_hidden()
+        simple_row=p("#dailyRows .daily-row").first
+        expect(simple_row.locator(".daily-simple-choice")).to_be_visible()
+        expect(simple_row.locator(":scope > .daily-identity")).to_be_visible()
+        expect(simple_row.locator(":scope > .daily-controls")).to_be_hidden()
+        expect(simple_row.locator(":scope > .daily-quick-apply")).to_be_hidden()
+        expect(p("#dailyAuto")).not_to_be_checked()
+        assert simple_row.evaluate("""e=>{const r=e.getBoundingClientRect(),n=e.querySelector(':scope > .daily-identity').getBoundingClientRect(),s=e.querySelector('select').getBoundingClientRect();return n.width>90&&s.width>105&&s.left>=n.right-1&&s.right<=r.right+1&&s.height>=44}"""),width
+        assert p("#dailyRows").evaluate("e=>e.clientHeight>30"),width
+        p("#dailyDialog .daily-options summary").click()
+        p("#dailyQuickToggle").click()
         expect(p("#dailyQuickPanel")).to_be_visible()
+        expect(simple_row.locator(".daily-simple-choice")).to_be_hidden()
         # Regression: the old row controls were still displayed despite hidden attributes.
         row = p("#dailyRows .daily-row").first
         expect(row.locator(":scope > .daily-controls")).to_be_hidden()
@@ -238,6 +252,7 @@ def run_admin_v2(page):
         assert p("#dailyDialog").evaluate("e=>e.scrollWidth<=e.clientWidth+1"),width
         assert p("#dailyRows").evaluate("e=>e.clientHeight>30"),width
         expect(p("#dailySave")).to_be_visible()
+        p("#dailyDialog .daily-options summary").click()
         p("#dailyClassicToggle").click()
         expect(p("#dailyQuickPanel")).to_be_hidden()
         expect(row.locator(":scope > .daily-quick-apply")).to_be_hidden()
@@ -246,6 +261,7 @@ def run_admin_v2(page):
         expect(row.locator(":scope > .daily-controls")).to_be_visible()
         expect(p("#dailyRows .daily-choice").first).to_be_visible()
         assert row.locator(".daily-controls").evaluate("e=>e.getBoundingClientRect().width>=150"),width
+        p("#dailyDialog .daily-options summary").click()
         p("#dailyQuickToggle").click()
         expect(row.locator(":scope > .daily-controls")).to_be_hidden()
         expect(row.locator(":scope > .daily-quick-apply")).to_be_visible()
@@ -256,6 +272,24 @@ def run_admin_v2(page):
     p("#dailyAuto").uncheck()
     rows=p("#dailyRows .daily-row")
     expect(rows).to_have_count(3)
+    # Simple default: a duty selector updates only its own guard, never writes until Save.
+    first=rows.nth(0).locator(".daily-simple-choice")
+    second=rows.nth(1).locator(".daily-simple-choice")
+    before_writes=page.evaluate("fixture.writes")
+    first.select_option("NO")
+    expect(rows.nth(0).locator(":scope > .daily-identity")).to_contain_text("Night duty + Day OT")
+    expect(second).to_have_value("C")
+    second.select_option("DO")
+    expect(rows.nth(1).locator(":scope > .daily-identity")).to_contain_text("Day duty + Night OT")
+    expect(p("#dailySave")).to_be_enabled()
+    page.wait_for_timeout(800)
+    assert page.evaluate("fixture.writes")==before_writes
+    p("#dailyUndo").click()
+    expect(second).to_have_value("C")
+    p("#dailyUndo").click()
+    expect(first).to_have_value("C")
+    p("#dailyDialog .daily-options summary").click()
+    p("#dailyQuickToggle").click()
     p("#dailyMode").select_option("NO")
     rows.nth(0).locator(".daily-quick-apply").click()
     expect(rows.nth(0).locator(".daily-mark-status")).to_have_text("Night duty + Day OT")
@@ -286,6 +320,9 @@ def run_admin_v2(page):
     p("#dailyClose").click()
     p("#dailyEntry").click()
     p("#dailyDate").fill(p("#dailyDate").input_value()[:8]+"01")
+    expect(rows.nth(0).locator(".daily-simple-choice")).to_have_value("NO")
+    p("#dailyDialog .daily-options summary").click()
+    p("#dailyQuickToggle").click()
     expect(rows.nth(0).locator(".daily-mark-status")).to_have_text("Night duty + Day OT")
     # Copy must not replace a marked guard unless explicitly opted in.
     p("#dailyDate").fill(p("#dailyDate").input_value()[:8]+"02")
