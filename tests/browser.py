@@ -237,7 +237,8 @@ def run_admin_v2(page):
         expect(p("#dailyAuto")).not_to_be_checked()
         p("#dailyDialog .daily-options summary").click()
         assert simple_row.evaluate("""e=>{const r=e.getBoundingClientRect(),n=e.querySelector(':scope > .daily-identity').getBoundingClientRect(),s=e.querySelector('select').getBoundingClientRect();return n.width>90&&s.width>105&&s.left>=n.right-1&&s.right<=r.right+1&&s.height>=44}"""),width
-        assert p("#dailyRows").evaluate("e=>e.clientHeight>=innerHeight*.50"),width
+        sizes=p("#dailyDialog").evaluate("""e=>({viewport:innerHeight,dialog:e.clientHeight,roster:e.querySelector('#dailyRows').clientHeight,children:[...e.children].map(x=>[x.id||x.className,Math.round(x.getBoundingClientRect().height),getComputedStyle(x).marginTop,getComputedStyle(x).marginBottom])})""")
+        assert sizes["roster"]>=sizes["viewport"]*.50,(width,sizes)
         p("#dailyQuickToggle").click()
         expect(p("#dailyQuickPanel")).to_be_visible()
         expect(simple_row.locator(".daily-simple-choice")).to_be_hidden()
