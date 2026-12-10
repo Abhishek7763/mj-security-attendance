@@ -222,3 +222,7 @@ Wrapped guard names, persistent selected-row boundary without changing P/O/A col
 
 ## Build 75 — register reading tools candidate
 Single-day date range with within-month previous/next, daily hours, all-active-guard summary (shift totals include OT; absent means both A; unmarked means neither recorded), date-range filters and rank/code search, persistent selected date cross-highlight, compact focus toolbar for mobile/desktop/admin. Daily mode fits width and preserves monthly footer statistics. No new writes or backend changes. Native scrolling, no per-cell animations; full CI and physical device verification required before declaring stable.
+
+
+## Build 76 — final speed and stability candidate
+See FINAL-STABLE-BUILD.md. Preserve approved Build 75 user experience. Full CI and live deployment verification required. No new feature or backend changes.

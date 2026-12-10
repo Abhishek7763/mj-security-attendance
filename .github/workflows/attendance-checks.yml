@@ -44,7 +44,10 @@ jobs:
           git fetch --no-tags --depth=1 origin 29ad301eaf8cd37e1f7190bf459ba72d7eee2922
           mkdir -p "$RUNNER_TEMP/mj-build71"
           git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/mj-build71"
-          python tests/performance.py "$RUNNER_TEMP/mj-build57" "$RUNNER_TEMP/mj-build71"
+          git fetch --no-tags --depth=1 origin 63ed02a8230407101fe1a414181d9c6f107c9989
+          mkdir -p "$RUNNER_TEMP/mj-build75"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/mj-build75"
+          python tests/performance.py "$RUNNER_TEMP/mj-build57" "$RUNNER_TEMP/mj-build71" "$RUNNER_TEMP/mj-build75"
   database:
     runs-on: ubuntu-latest
     services:

@@ -170,6 +170,10 @@ try:
         expect(p("#readPendingCount")).to_have_text("2")
         expect(p("#grid tbody td.ft2").first).to_have_text("24")
         expect(p("#grid tfoot td.ft2")).to_have_text("24")
+        expect(p(".single-day-note")).to_contain_text("Hours footer is daily")
+        zoom_before=p("#zoom").input_value()
+        p("#viewerFit").click()
+        assert p("#zoom").input_value()==zoom_before
         for width in [320,390,1280]:
             page.set_viewport_size({"width":width,"height":850})
             assert p("#grid").evaluate("e=>e.scrollWidth<=e.clientWidth+2"),width
@@ -192,6 +196,8 @@ try:
         p("#cellClose").click()
         expect(p("#grid tbody td.read-cross")).to_have_count(6)
         expect(p("#grid thead th.read-cross")).to_have_count(3)
+        # A no-op render must not rewrite selected-date cells or lose their highlight.
+        assert page.evaluate("""async()=>{const cells=[...document.querySelectorAll('#grid tbody td.slot')];let changes=0;const observer=new MutationObserver(m=>changes+=m.length);for(const cell of cells)observer.observe(cell,{attributes:true,attributeFilter:['class']});document.querySelector('#search').dispatchEvent(new Event('input'));await Promise.resolve();observer.disconnect();return changes===0}""")
         p("#weekView").select_option("0")
         expect(p("#singleDayTools")).to_be_hidden()
         page.set_viewport_size({"width":390,"height":850})
