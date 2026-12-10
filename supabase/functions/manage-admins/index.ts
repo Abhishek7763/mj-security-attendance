@@ -10,6 +10,15 @@ Deno.serve(async req=>{
  const verifierClient=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});const {data:{user},error:authError}=await verifierClient.auth.getUser(token);if(authError||!user)return reply({error:"Unauthorized"},401);
  const {data:owner,error:pe}=await db.from("profiles").select("role,active").eq("id",user.id).single();if(pe){console.error("Owner profile lookup",pe.code);return reply({error:"Owner profile lookup failed"},403)}if(!owner?.active||owner.role!=="super_admin")return reply({error:"Active Super Admin required"},403);
  const b=await req.json();
+ if(b.action==="delete_empty_company"){
+ if(b.confirmation!=="DELETE COMPANY"||typeof b.company!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.company)||typeof b.name!=="string"||typeof b.password!=="string"||!user.email)return reply({error:"Confirmation required"},400);
+ const verifier=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:verified,error:ve}=await verifier.auth.signInWithPassword({email:user.email,password:b.password});
+ if(ve||verified.user?.id!==user.id)return reply({error:"Password verification failed"},403);
+ const {error}=await db.rpc("mj_delete_empty_company",{p_owner:user.id,p_company:b.company,p_name:b.name});
+ if(error)return reply({error:"Deletion refused. Archive the company first; companies with records, history or assignments cannot be permanently deleted."},409);
+ return reply({ok:true});
+ }
  if(b.action==="dashboard"){if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date))return reply({error:"Invalid date"},400);const {data,error}=await db.rpc("owner_dashboard_summary",{p_date:b.date});if(error)throw error;return reply(data)}
  if(b.action==="recovery_list"||b.action==="recovery_download"){const {data,error}=b.action==="recovery_list"?await db.rpc("mj_recovery_list"):await db.rpc("mj_recovery_download",{p_date:b.date});if(error)throw error;return reply({data})}
  if(b.action==="backup"){const {data,error}=await db.rpc("backup_business");if(error)throw error;return reply(data)}

@@ -104,6 +104,28 @@ def exercise(db):
         for _ in range(5):
             assert not root.execute("select viewer_pin_attempt('fixture',false)").fetchone()[0]
         assert not root.execute("select viewer_pin_attempt('fixture',true)").fetchone()[0]
+        # Company deletion: archived unused only; history and other companies remain intact.
+        owner,empty,empty_site = (uuid4() for _ in range(3))
+        root.execute("insert into auth.users values(%s)",(owner,))
+        root.execute("insert into profiles(id,role) values(%s,'super_admin')",(owner,))
+        root.execute("insert into companies(id,name,active) values(%s,'Unused',true)",(empty,))
+        root.execute("insert into locations(id,company_id,name) values(%s,%s,'Empty site')",(empty_site,empty))
+        rejected('P0001',lambda:root.execute("select mj_delete_empty_company(%s,%s,'Unused')",(owner,empty)))
+        root.execute("update companies set active=false where id=%s",(empty,))
+        rejected('42501',lambda:root.execute("select mj_delete_empty_company(%s,%s,'Unused')",(ua,empty)))
+        rejected('P0001',lambda:root.execute("select mj_delete_empty_company(%s,%s,'Wrong name')",(owner,empty)))
+        with as_admin(db,owner) as session:
+            rejected('42501',lambda:session.execute("select mj_delete_empty_company(%s,%s,'Unused')",(owner,empty)))
+        with connect(db) as anon:
+            anon.execute("set role anon")
+            rejected('42501',lambda:anon.execute("select mj_delete_empty_company(%s,%s,'Unused')",(owner,empty)))
+        root.execute("update companies set active=false where id=%s",(co,))
+        rejected('P0001',lambda:root.execute("select mj_delete_empty_company(%s,%s,'Training')",(owner,co)))
+        assert root.execute("select count(*) from guards where location_id=%s",(a,)).fetchone()==(1,)
+        root.execute("select mj_delete_empty_company(%s,%s,'Unused')",(owner,empty))
+        assert root.execute("select count(*) from companies where id=%s",(empty,)).fetchone()==(0,)
+        assert root.execute("select count(*) from locations where id=%s",(empty_site,)).fetchone()==(0,)
+        assert root.execute("select count(*) from companies where id=%s",(co,)).fetchone()==(1,)
         print('PostgreSQL passed: separate-site access, permissions, assignment dates, month lock, two concurrent insert/update races, bulk rollback, undo, audit, anon denial and PIN lockout.')
 
 def main():
