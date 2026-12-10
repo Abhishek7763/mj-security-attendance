@@ -2,7 +2,7 @@
 const sites = ['A', 'B'].map(id => ({id, name: 'Site ' + id, companies: {name: 'Training'}, day_target: 2, night_target: null}));
 const guardList = site => Array.from({length: window.fixtureSize || 3}, (_, i) => ({
   employee_code: 'MJ-0000000'+i, id: site + i, name: site + ' Training ' + (i + 1) + (i === 1 ? ' Long Family Name'.repeat(5) : ''),
-  joined_on: '2020-01-01', left_on: null, location_id: site
+  rank: i===0?'Supervisor':'S/G', joined_on: '2020-01-01', left_on: null, location_id: site
 }));
 const rows = new Map();
 const corrections = [];

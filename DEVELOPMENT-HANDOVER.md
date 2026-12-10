@@ -218,3 +218,7 @@ Owner-approved exception to UI freeze, limited to monthly register. Weekday labe
 
 ## Build 74 — reading navigation polish (candidate)
 Wrapped guard names, persistent selected-row boundary without changing P/O/A colors, mobile and desktop Today jump respecting actual frozen name width and zoom, no unnecessary current-month fetch, correct weekly navigation and return from summary. Preserve all four duty modes and write logic. Build 73 CI passed; combined candidate must pass before release.
+
+
+## Build 75 — register reading tools candidate
+Single-day date range with within-month previous/next, daily hours, all-active-guard summary (shift totals include OT; absent means both A; unmarked means neither recorded), date-range filters and rank/code search, persistent selected date cross-highlight, compact focus toolbar for mobile/desktop/admin. Daily mode fits width and preserves monthly footer statistics. No new writes or backend changes. Native scrolling, no per-cell animations; full CI and physical device verification required before declaring stable.

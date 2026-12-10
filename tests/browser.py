@@ -17,6 +17,12 @@ def run(page):
     p = page.locator
     p("#companyChoices .company-choice").first.click()
     expect(p("#status")).to_contain_text(re.compile("Attendance updated|Last synced"))
+    # Admin search accepts employee code and rank as well as name.
+    p("#search").fill("MJ-00000000")
+    expect(p("#grid tbody tr")).to_have_count(1)
+    p("#search").fill("Supervisor")
+    expect(p("#grid tbody tr")).to_have_count(1)
+    p("#search").fill("")
     assert page.evaluate("fixture.channels.length") == 0
     current = page.evaluate("new Date().toLocaleDateString('sv-SE').slice(0,7)")
     previous = "2027-02" if current != "2027-02" else "2027-01"
