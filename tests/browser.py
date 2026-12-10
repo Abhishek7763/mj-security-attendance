@@ -282,8 +282,12 @@ def run_admin_v2(page):
     first=rows.nth(0).locator(".daily-simple-choice")
     second=rows.nth(1).locator(".daily-simple-choice")
     before_writes=page.evaluate("fixture.writes")
+    # Editing one row must not rewrite untouched guard rows.
+    page.evaluate("""()=>{window.untouchedDutyMutations=0;window.dutyObserver=new MutationObserver(m=>window.untouchedDutyMutations+=m.length);window.dutyObserver.observe(document.querySelectorAll('#dailyRows .daily-row')[1],{attributes:true,childList:true,subtree:true,characterData:true})}""")
     first.select_option("NO")
     expect(rows.nth(0).locator(":scope > .daily-identity")).to_contain_text("Night duty + Day OT")
+    assert page.evaluate("window.untouchedDutyMutations")==0
+    page.evaluate("window.dutyObserver.disconnect()")
     expect(second).to_have_value("C")
     second.select_option("DO")
     expect(rows.nth(1).locator(":scope > .daily-identity")).to_contain_text("Day duty + Night OT")
