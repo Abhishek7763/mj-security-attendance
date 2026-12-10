@@ -38,6 +38,7 @@ def measure(browser,root):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox'])
     baseline=measure(browser,Path(sys.argv[1]))
+    previous=measure(browser,Path(sys.argv[2])) if len(sys.argv)>2 else None
     candidate=measure(browser,ROOT)
     browser.close()
 assert baseline['cells']==candidate['cells'],(baseline,candidate)
@@ -45,3 +46,8 @@ assert not baseline['retained'] and candidate['retained'],(baseline,candidate)
 print('BUILD58_BENCHMARK '+json.dumps({'baseline57':baseline,'candidate58':candidate,'median_improvement_percent':round(100*(1-candidate['median_ms']/max(.01,baseline['median_ms'])),1)}))
 # Catch large regressions, allowing normal runner variance.
 assert candidate['median_ms'] < baseline['median_ms']*1.15,(baseline,candidate)
+
+if previous is not None:
+    assert previous['cells']==candidate['cells'] and previous['retained'] and candidate['retained'],(previous,candidate)
+    print('STABLE72_BENCHMARK '+json.dumps({'previous71':previous,'candidate72':candidate,'median_improvement_percent':round(100*(1-candidate['median_ms']/max(.01,previous['median_ms'])),1)}))
+    assert candidate['median_ms'] < max(previous['median_ms']*1.30,previous['median_ms']+10),(previous,candidate)

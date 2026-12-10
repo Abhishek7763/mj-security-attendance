@@ -206,3 +206,7 @@ Owner reported successful attendance save, offline/reconnect, Realtime, admin pe
 
 ## Build 58 candidate — incremental register and read cancellation
 - Preserve table and visible row/cell identity on same scope/month/day layout; update text/classes only when changed. Delegated click and keyboard handlers use current guard records; no per-cell closures. Cross-scope rebuild retains isolation. Abort superseded public attendance reads, profile reads and version fetches; one bounded retry only for public attendance transport failure, never writes/PIN/auth errors. Adaptive animation and layout polish, async photo decoding and smaller canvas lifetime. Existing lazy module loading, preconnect and privacy defaults retained. No DB or logo change. Comparative Chromium benchmark and full CI required before main promotion; physical device and real network timing separate.
+
+
+## Build 72 — final maintenance candidate (2026-12-10)
+See `FINAL-STABLE-BUILD.md`. Preserve approved Build 71 UI and all functions. Stable promotion requires full CI and deployment verification. No new features or production data changes.
