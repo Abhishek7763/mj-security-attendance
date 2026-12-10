@@ -1,0 +1,3 @@
+# Simple Duty Entry — Build 70 candidate
+
+Default: date, search, one duty dropdown per guard, manual Save. Autosave remains available and visible, initially off to avoid interruptions. Full OT direction is shown in status text; previous P/P, A/A and clear semantics and existing RPC are unchanged. Bulk/quick and legacy row buttons are available under Bulk & more; no feature removed. Tests cover simple roster visibility, manual-save behavior, individual OT directions, undo, 320–1440px layout, existing bulk and safety checks. No database or production attendance changes. Promote after verified CI; physical device validation separate.
