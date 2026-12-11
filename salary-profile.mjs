@@ -8,7 +8,8 @@ export function calculateSalary(duty,ot,items=[]){
  const other=round(items.reduce((sum,item)=>sum+num(item.amount),0)),gross=regular+extra,deductions=round(food+other);
  return {regular,extra,food,other,gross,deductions,net:round(gross-deductions),days,extraShifts};
 }
-const money=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(v);
+const currency=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2});
+const money=v=>currency.format(v);
 function node(tag,text='',cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function button(text,action){const b=node('button',text);b.type='button';b.onclick=action;return b}
 function cleanItems(items){return (Array.isArray(items)?items:[]).slice(0,50).map(x=>({name:String(x?.name||'Other').trim().slice(0,80)||'Other',amount:round(num(x?.amount))})).filter(x=>x.amount>0)}
@@ -35,24 +36,21 @@ export async function mountSalary(db,host,{guard,month,scope,admin,duty,ot,curre
  let items=admin?[]:personalItems(),privateLoaded=false;
  const heading=node('div','','mj-salary-heading'),title=node('h3','Estimated Salary'),period=node('small',new Date(month+'-01T12:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'}));
  heading.append(title,period);
- const detail=node('div','','mj-salary-breakdown'),note=node('p','','mj-salary-note'),actions=node('div','','mj-salary-actions'),panel=node('div');
- host.replaceChildren(heading,detail,note,actions,panel);
+ const detail=node('div','','mj-salary-breakdown'),net=node('div','','mj-salary-net'),note=node('p','','mj-salary-note'),actions=node('div','','mj-salary-actions'),panel=node('div','','mj-salary-edit'),foot=node('div','','mj-salary-foot');
+ foot.append(note,actions);host.replaceChildren(heading,detail,net,foot,panel);
  function render(){
   if(!current())return;
   const c=calculateSalary(duty,ot,items);
   function row(label,value,cls=''){const r=node('div','',cls);r.append(node('span',label),node('b',money(value)));return r}
-  detail.replaceChildren(
-   row('Duty · '+c.days+' × ₹550',c.regular),
-   row('OT · '+c.extraShifts+' × ₹550',c.extra),
-   row('Gross · '+(c.days+c.extraShifts)+' shifts',c.gross,'mj-salary-subtotal'),
-   row('Mess · '+c.days+' × ₹100',-c.food,'mj-salary-minus'),
-   row('Other deductions',-c.other,'mj-salary-minus'),
-   row('Total deductions',-c.deductions,'mj-salary-subtotal'),
-   row('Estimated net pay',c.net,'mj-salary-net'));
-  note.textContent=admin?(privateLoaded?'Includes saved guard deductions. Not a final payslip.':'Recorded shifts only. Open deductions to load private entries.'):'Recorded shifts to date · Personal deductions only · Not a final payslip.';
+  const earnings=node('div','','mj-salary-column'),deductions=node('div','','mj-salary-column');
+  earnings.append(node('h4','Earnings'),row('Duty · '+c.days+' × ₹550',c.regular),row('OT · '+c.extraShifts+' × ₹550',c.extra),row('Gross · '+(c.days+c.extraShifts)+' shifts',c.gross,'mj-salary-subtotal'));
+  deductions.append(node('h4','Deductions'),row('Mess · '+c.days+' × ₹100',-c.food,'mj-salary-minus'),row('Other',-c.other,'mj-salary-minus'),row('Total deductions',-c.deductions,'mj-salary-subtotal'));
+  detail.replaceChildren(earnings,deductions);
+  net.replaceChildren(node('span','Estimated net pay'),node('b',money(c.net),c.net<0?'mj-salary-negative':''));
+  note.textContent=admin?(privateLoaded?'Saved deductions included · Estimate only':'Private deductions not loaded · Estimate only'):'Recorded shifts · Personal estimate only';
  }
  host.updateSalaryCounts=(d,o)=>{if(d===duty&&o===ot)return;duty=d;ot=o;render()};
- const toggle=button(admin?'Manage deductions':'+ Other deduction',async()=>{
+ const toggle=button(admin?'Manage deductions':'+ Deduction',async()=>{
   if(!current())return;
   if(panel.childElementCount){panel.replaceChildren();return}
   if(admin){

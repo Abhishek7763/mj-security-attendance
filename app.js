@@ -1,4 +1,4 @@
-import {mountSalary} from './salary-profile.mjs?v=20261211-81';
+import {mountSalary} from './salary-profile.mjs?v=20261211-82';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.89.0';
 import {describeShift} from './manpower.mjs';
 import {matchingGuards,dutyDetails,fitPercent,isNewerBuild,canKeepPublicSnapshot} from './viewer-experience.mjs?v=20261206-54';
