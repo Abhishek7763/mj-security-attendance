@@ -11,7 +11,6 @@ const money=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',ma
 function node(tag,text='',cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function button(text,action){const b=node('button',text);b.type='button';b.onclick=action;return b}
 function field(label,value,type='number'){const l=node('label',label),i=node('input');i.type=type;i.value=value;if(type==='number'){i.min='0';i.max='100000';i.step='0.01';i.inputMode='decimal'}else i.maxLength=80;l.append(i);return [l,i]}
-const clone=v=>JSON.parse(JSON.stringify(v));
 function cleanItems(items){return (Array.isArray(items)?items:[]).slice(0,50).map(x=>({name:String(x?.name||'Other').trim().slice(0,80)||'Other',amount:round(num(x?.amount))})).filter(x=>x.amount>0)}
 function validRates(r){return {duty_rate:round(num(r.duty_rate)),ot_rate:round(num(r.ot_rate)),food_mode:r.food_mode==='daily'?'daily':'monthly',food_rate:round(num(r.food_rate))}}
 function check(r){if(r.error)throw r.error;return r.data}
@@ -80,5 +79,5 @@ export async function mountSalary(db,host,{guard,month,scope,admin,canPublic,dut
   try{authorized=!!check(await db.rpc('can_manage_site',{s:scope,k:'guards'}));if(authorized){const row=check(await db.from('mj_salary_deductions').select('items').eq('location_id',scope).eq('guard_id',guard.id).eq('salary_month',first).maybeSingle());officialItems=cleanItems(row?.items);privateLoaded=true}}catch{}
  }
  if(!current())return;
- readCustom();render();if(admin&&authorized)actions.append(button('Admin salary settings',showAdmin));
+ duty=Number(host.dataset.duty??duty);ot=Number(host.dataset.ot??ot);readCustom();render();if(admin&&authorized)actions.append(button('Admin salary settings',showAdmin));
 }

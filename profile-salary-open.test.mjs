@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('./app.js',import.meta.url),'utf8');
+const start=source.indexOf('function openPersonal(g)');
+const end=source.indexOf("$('remember').onclick",start);
+const profile=source.slice(start,end);
+const initial=profile.slice(profile.indexOf('const previousSalary='),profile.indexOf('const reuse='));
+const resolve=new Function('report','$','salaryKey',initial+'return savedSalary;');
+assert.equal(resolve({open:false},()=>{throw Error('Closed dialog must not query')},'key'),null);
+assert.equal(resolve({open:true},()=>({querySelector:()=>null}),'key'),null);
+const saved={dataset:{salaryKey:'key'}};
+assert.equal(resolve({open:true},()=>({querySelector:()=>saved}),'key'),saved);
+assert.equal(resolve({open:true},()=>({querySelector:()=>saved}),'other'),null);
+assert.equal(resolve({open:true},()=>({querySelector:()=>({})}),'key'),null);
+assert.ok(profile.indexOf("showModal();")<profile.indexOf("try{if(!demoMode){const salary="));
+console.log('Profile first-open and salary isolation checks passed');
