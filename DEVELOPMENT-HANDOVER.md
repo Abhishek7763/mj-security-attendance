@@ -248,3 +248,7 @@ Company delete prerequisites now visible and update as entered, backup initiatio
 
 ## Build 90 — archive lifecycle
 Active/Archive lists for admins and company data; admin archive atomically disables login, revokes sessions and deactivates exclusive assigned locations. Shared locations remain active. Restore reactivates only locations hidden by this workflow whose company is active. Company permanent deletion retains empty-only backend checks, automatically starts metadata download and requires password plus confirmation. Admin permanent deletion is exposed only in Archive, preserves attendance and hides exclusive locations first. Production migration applied; staging and live end-to-end tests not verified. No actual admin or company archived or deleted during development.
+
+
+## Build 91 — guard duty requests
+Public register and profile now offer PIN-protected date and monthly structured requests. Only public published live locations; private token links excluded for now. Admin issues an eight-digit PIN from guard profile. Request inbox shows recorded state at submission and requested state, supports approve/edit/reject through atomic server review using existing attendance compare-and-swap. No new polling; history loads on demand. Production database migrations applied; staging and full end-to-end testing remain unverified.

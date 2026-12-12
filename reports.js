@@ -1,3 +1,4 @@
+import {markLabel,stateLabel,markSelect} from './duty-requests.mjs?v=91';
 import {feedback,clearFeedback} from './feedback.mjs?v=88';
 import {shiftCoverage} from './manpower.mjs';
 export async function reports(db,root,scope,month,inboxOnly=false){
@@ -7,9 +8,22 @@ const m=el('input');m.type='month';m.value=month;const sel=el('select');const si
 let sheets={},busy=false;const btn=(n,fn)=>{const b=el('button',n);b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;b.textContent='Working…';const pending=feedback('Preparing report…','pending');try{await fn();feedback(n==='Print / Save PDF'?'Print dialog opened':n==='Download Excel'?'Excel download prepared':'Report ready')}catch(e){msg.textContent=e.message||'Report failed';feedback(msg.textContent,'error')}finally{busy=false;b.disabled=false;b.textContent=n;clearFeedback(pending)}};controls.append(b);return b};controls.append(m,sel);m.onchange=sel.onchange=()=>{sheets={};output.replaceChildren();msg.textContent='Generate report for the new selection.'};
 function table(title,rows){output.append(el('h3',title));const t=el('table');for(const [i,row] of rows.entries()){const tr=t.insertRow();for(const v of row){const td=el(i?'td':'th',String(v??''));tr.append(td)}}const wrap=el('div');wrap.className='report-table-scroll';wrap.append(t);output.append(wrap)}
 function correctionActions(requests) {
-  output.append(el('h3','Correction inbox'));
+  output.append(el('h3','Duty requests · '+requests.filter(x=>x.status==='pending').length+' pending'));
   if (!requests.some(x => x.status === 'pending')) output.append(el('p','No pending corrections for this selection.'));
   for (const x of requests.filter(x => x.status === 'pending')) {
+    if(x.requested_mark){
+      const row=el('section');row.className='mj-request-review';const title=el('h4',x.name+' · '+x.duty_date),comparison=el('div');comparison.className='mj-request-compare';
+      const before=el('div'),after=el('div');before.append(el('small','Recorded when requested'),el('strong',stateLabel(x.expected_state)));after.append(el('small','Requested'),el('strong',markLabel(x.requested_mark)));comparison.append(before,after);
+      const selection=markSelect(x.requested_mark);selection.setAttribute('aria-label','Approve as');const label=el('label','Approve as');label.append(selection);
+      const actions=el('div');actions.className='mj-request-actions';const approve=el('button','Approve & save'),reject=el('button','Reject');approve.className='mj-request-primary';const note=el('p');note.className='mj-request-status';
+      let working=false;async function review(approved){
+        if(working)return;if(!confirm(approved?'Approve this duty correction and update attendance?':'Reject this request?'))return;working=true;approve.disabled=reject.disabled=selection.disabled=true;const pending=feedback('Reviewing request…','pending');let saved=false;
+        try{check(await db.rpc('mj_review_duty_request',{p_request:x.id,p_approve:approved,p_mark:approved?selection.value:null}));saved=true;note.textContent=approved?'Approved · Attendance saved':'Request rejected';note.dataset.kind='success';feedback(note.textContent);await load()}
+        catch(e){note.textContent=saved?'Saved, but inbox refresh failed.':e.message||'Review failed';note.dataset.kind=saved?'warning':'error';feedback(note.textContent,saved?'warning':'error');if(!saved){approve.disabled=reject.disabled=selection.disabled=false;working=false}}
+        finally{clearFeedback(pending)}
+      }
+      approve.onclick=()=>review(true);reject.onclick=()=>review(false);actions.append(approve,reject);row.append(title,comparison,label,actions,note);output.append(row);continue;
+    }
     const row = el('p',x.name+' · '+x.duty_date+' · '+x.message+' ');
     for (const status of ['resolved','rejected']) {
       const button = el('button',status === 'resolved'?'Resolve':'Reject');

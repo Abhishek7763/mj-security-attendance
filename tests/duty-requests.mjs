@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {stateLabel,markLabel,MARKS} from '../duty-requests.mjs';
+assert.equal(MARKS.length,6);
+assert.equal(stateLabel({day_status:'P',night_status:'P',ot_shift:'day'}),'Night Duty + Day OT');
+assert.equal(stateLabel({day_status:'P',night_status:'P',ot_shift:'night'}),'Day Duty + Night OT');
+assert.equal(stateLabel({day_status:'P'}),'Day Duty');
+assert.equal(stateLabel({night_status:'P'}),'Night Duty');
+assert.equal(stateLabel({day_status:'A',night_status:'A'}),'Absent');
+assert.equal(stateLabel({}),'Not marked');
+assert.equal(stateLabel({day_status:'A'}),'Day absent · Night not marked');
+assert.equal(markLabel('clear'),'Not marked');
+console.log('Duty request labels passed');
