@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./mj-shield-192.png?v=2"><link rel="manifest" href="./manifest.webmanifest"><link rel="preconnect" href="https://esm.sh" crossorigin><link rel="preconnect" href="https://crynwkavvdkjlafpssvh.supabase.co" crossorigin><link rel="modulepreload" href="./app.js?v=20261212-83"><meta name="theme-color" content="#188038"><title>MJ Security Services | Attendance</title><link rel="stylesheet" href="./dashboard.css?v=24"><style>body:not(.owner-view) #bulkAttendance{display:none}#cellBody>label{display:block;margin:8px 0}#cellBody>label input[type=date],#cellBody>label select{margin-left:8px}</style><link rel="stylesheet" href="./mobile-admin.css?v=45"><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./mj-shield-192.png?v=2"><link rel="manifest" href="./manifest.webmanifest"><link rel="preconnect" href="https://esm.sh" crossorigin><link rel="preconnect" href="https://crynwkavvdkjlafpssvh.supabase.co" crossorigin><link rel="modulepreload" href="./app.js?v=20261212-84"><meta name="theme-color" content="#188038"><title>MJ Security Services | Attendance</title><link rel="stylesheet" href="./dashboard.css?v=24"><style>body:not(.owner-view) #bulkAttendance{display:none}#cellBody>label{display:block;margin:8px 0}#cellBody>label input[type=date],#cellBody>label select{margin-left:8px}</style><link rel="stylesheet" href="./mobile-admin.css?v=45"><style>
 .desktop-zoom{display:none}
 @media screen and (min-width:601px){
 #app>.register-viewbar{padding:8px 14px!important;gap:8px!important;justify-content:flex-start!important;border-bottom:1px solid #8795a333}
@@ -27,7 +27,7 @@
 #grid .guard-rank{font-weight:600}
 #grid tbody tr.mj-hover-row>td{background-image:linear-gradient(var(--row-hover),var(--row-hover))}
 #grid .mj-hover-column{box-shadow:inset 0 0 0 999px var(--column-hover)}
-#grid .mj-hover-row .mj-hover-column{outline:1px solid #188038;outline-offset:-1px}
+#grid .mj-hover-row .mj-hover-column:not(.selected-cell):not(.picked){outline:none}
 #grid .slot{transition:none}
 html[data-theme=dark] #grid{--row-alt:#29323e;--row-hover:#7dd3fc12;--column-hover:#93c5fd24}
 html[data-theme=dark] #grid .guard-rank{color:#e7edf5;border-color:#3b4655;background-color:#222a35}
@@ -681,19 +681,19 @@ html[data-theme=dark] #app .register-footer .legend .unmarked-key{background:#29
 @media screen{
 #grid tbody td.name .guard-link{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.35;text-align:left}
 #grid tbody td.name{white-space:normal;vertical-align:middle}
-#grid tbody tr.selected-row>td{border-bottom-color:#6795d2;box-shadow:inset 0 1px #6795d2}
-#grid tbody tr.selected-row>td:is(.serial,.guard-rank,.name){background:#dceaff!important;color:#173c68}
+#grid tbody tr.selected-row>td:is(.serial,.guard-rank,.name){border-bottom-color:#6795d2}
+#grid tbody tr.selected-row>td:is(.serial,.guard-rank,.name){background:#eaf1fa!important;color:#173c68}
 #grid tbody tr.selected-row>td.name .guard-link{color:#173c68}
-#grid:not(.summary-view) tbody tr.selected-row>td.slot:not(.p):not(.o):not(.a){background:#e8f0fe}
-#grid:not(.summary-view) tbody tr.selected-row>td.slot[data-today=true]:not(.p):not(.o):not(.a){background:#d2e3fc}
+#grid:not(.summary-view) tbody tr.selected-row>td.slot:not(.p):not(.o):not(.a):not([data-today=true]){background:#f1f5fa}
+#grid:not(.summary-view) tbody tr.selected-row>td.slot[data-today=true]:not(.p):not(.o):not(.a){background:var(--read-today)}
 #grid:not(.summary-view) thead th[data-date].today::after{font-weight:750}
 #grid tbody td.name .guard-link:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
 #grid tbody td.name .guard-link:hover{text-decoration:underline}
-html[data-theme=dark] #grid tbody tr.selected-row>td{border-bottom-color:#679bd6;box-shadow:inset 0 1px #679bd6}
+html[data-theme=dark] #grid tbody tr.selected-row>td:is(.serial,.guard-rank,.name){border-bottom-color:#679bd6}
 html[data-theme=dark] #grid tbody tr.selected-row>td:is(.serial,.guard-rank,.name){background:#263f5c!important;color:#e4efff}
 html[data-theme=dark] #grid tbody tr.selected-row>td.name .guard-link{color:#e4efff}
-html[data-theme=dark] #grid:not(.summary-view) tbody tr.selected-row>td.slot:not(.p):not(.o):not(.a){background:#263d57}
-html[data-theme=dark] #grid:not(.summary-view) tbody tr.selected-row>td.slot[data-today=true]:not(.p):not(.o):not(.a){background:#304d70}
+html[data-theme=dark] #grid:not(.summary-view) tbody tr.selected-row>td.slot:not(.p):not(.o):not(.a):not([data-today=true]){background:#243142}
+html[data-theme=dark] #grid:not(.summary-view) tbody tr.selected-row>td.slot[data-today=true]:not(.p):not(.o):not(.a){background:var(--read-today)}
 }
 </style><style id="mj-register-reading-v75">
 @media screen{
@@ -718,10 +718,10 @@ html[data-theme=dark] #grid:not(.summary-view) tbody tr.selected-row>td.slot[dat
 #grid.single-day-view .ft2{width:48px}
 #grid.single-day-view tfoot td{position:static}
 #grid.single-day-view thead th[data-date]{padding-inline:2px}
-#grid:not(.summary-view) :is(thead th,tbody td.slot,tfoot td).read-cross{box-shadow:inset 2px 0 #6c9ad0,inset -2px 0 #6c9ad0}
-#grid:not(.summary-view) thead th.read-cross{background:#d9e8fc;color:#173c68}
-#grid tbody td.slot.read-cross:not(.p):not(.o):not(.a){background:#e2edfb}
-#grid tbody tr.selected-row td.slot.read-cross{outline:2px solid #3974b9;outline-offset:-2px}
+#grid:not(.summary-view) :is(thead th,tbody td.slot,tfoot td).read-cross{box-shadow:none}
+#grid:not(.summary-view) thead th.read-cross:not(.today):not(.sunday){background:#e8eff8;color:#334c67}
+#grid tbody td.slot.read-cross:not(.p):not(.o):not(.a):not([data-today=true]){background:#f1f5fa}
+#grid tbody tr.selected-row td.slot.read-cross:not(.selected-cell):not(.picked){outline:none}
 #grid tbody tr.selected-row td.slot.picked{outline:2px solid #2563eb;outline-offset:-2px}
 #grid{scroll-behavior:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #grid td.slot{transition:none!important}
@@ -740,8 +740,8 @@ html[data-theme=dark] #singleDayStats span{background:#25364a;border-color:#3949
 html[data-theme=dark] #singleDayStats b,html[data-theme=dark] #registerFocusTools #focusRange{color:#e7edf5}
 html[data-theme=dark] #readDayCount{color:#a7f3c2!important}html[data-theme=dark] #readNightCount{color:#bfdbfe!important}html[data-theme=dark] #readOTCount{color:#fde09a!important}html[data-theme=dark] #readAbsentCount{color:#ffb4b4!important}
 html[data-theme=dark] .single-day-note{color:#b0bfd0}
-html[data-theme=dark] #grid:not(.summary-view) thead th.read-cross{background:#304d70;color:#dceaff}
-html[data-theme=dark] #grid tbody td.slot.read-cross:not(.p):not(.o):not(.a){background:#30465f}
+html[data-theme=dark] #grid:not(.summary-view) thead th.read-cross:not(.today):not(.sunday){background:#2b3a4c;color:#e0e8f1}
+html[data-theme=dark] #grid tbody td.slot.read-cross:not(.p):not(.o):not(.a):not([data-today=true]){background:#243142}
 @media(max-width:600px){#grid.single-day-view .serial{width:23px}#grid.single-day-view .guard-rank{width:34px}#grid.single-day-view .ft2{width:40px}#grid.single-day-view .slot,#grid.single-day-view th[data-shift]{width:33px}#grid.single-day-view :is(td,th){padding-inline:2px}#registerFocusTools #focusRange{flex-basis:100%;font-size:11px}#singleDayTools{padding:4px 6px}}
 @media(prefers-reduced-motion:reduce){#app .register-viewbar button,#singleDayTools button,#registerFocusTools button{transition:none}}
 }
@@ -759,6 +759,25 @@ html[data-theme=dark] #grid.multi-picking tbody td.slot.picked:not(.p):not(.o):n
 body.owner-view #app>#entry{gap:5px;padding:5px 7px}
 body.owner-view #app>#entry button{min-height:34px;padding:5px 8px}
 body.owner-view #app>#entry label{gap:4px;white-space:nowrap}
+}
+</style><style id="mj-soft-selection-v84">
+@media screen{
+#grid:not(.multi-picking) tbody td.slot.selected-cell{outline:1px solid #5687bd;outline-offset:-1px;box-shadow:none}
+#grid:not(.multi-picking) tbody td.slot.selected-cell:not(.p):not(.o):not(.a):not([data-today=true]){background:#e0ebfa!important;color:#294c74!important}
+html[data-theme=dark] #grid:not(.multi-picking) tbody td.slot.selected-cell{outline-color:#85addc}
+html[data-theme=dark] #grid:not(.multi-picking) tbody td.slot.selected-cell:not(.p):not(.o):not(.a):not([data-today=true]){background:#304763!important;color:#e1edff!important}
+#grid tbody tr.my-guard-row>td.name:not(.selected-cell){box-shadow:inset 2px 0 #39936a}
+#grid tbody tr.my-guard-row>td.name .guard-link{color:#17633d;font-weight:750}
+html[data-theme=dark] #grid tbody tr.my-guard-row>td.name .guard-link{color:#a7e5bf}
+#report .personal-totals>div{font-variant-numeric:tabular-nums}
+#report .mj-salary-card{font-variant-numeric:tabular-nums}
+#report .personal-calendar .calendar-day{font-variant-numeric:tabular-nums}
+}
+@media screen and (max-width:600px){
+#report.guard-personal-report .personal-totals>div{padding:6px 3px}
+#report.guard-personal-report .mj-personal-today{padding:8px;margin:6px 0 8px}
+#report.guard-personal-report .mj-profile-month{margin:9px 0 5px}
+#report.guard-personal-report .personal-calendar{gap:3px}
 }
 </style></head><body><header><div class="logo"><img class="official-logo header-logo" src="./mj-shield-192.png?v=2" alt="MJ Security Services" width="192" height="192" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="brand-fallback" hidden>MJ</span></div><div class="brand"><strong>MJ Security Services</strong><small>Attendance register</small></div><span id="role" class="sr-only">VIEW ONLY</span><button id="admin">Admin Login</button><button id="logout" hidden>Sign out</button></header><aside id="updateNotice" role="status" hidden><span id="updateMessage">A new version is available.</span> <button id="applyUpdate">Update app</button></aside><section id="login" hidden><div class="login-brand"><img class="official-logo login-logo" src="./mj-shield-512.png?v=2" alt="MJ Security Services" width="512" height="512" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="brand-fallback" hidden>MJ</span></div><h1>Welcome <span class="login-accent">Back</span></h1><p>Sign in to your management account.</p><form id="auth"><label for="email">Email or username</label><input id="email" placeholder="Enter email or username" required autocomplete="username"><label for="password">Password</label><div class="password-field"><input id="password" type="password" placeholder="Enter password" required autocomplete="current-password"><button type="button" id="togglePassword">Show</button></div><p id="loginError" role="alert"></p><button id="signIn" type="submit">Sign in</button><button type="button" id="cancelLogin">Back to attendance</button></form><div class="login-credit">Developed by <strong>Abhishek Kumar</strong></div></section><section id="adminHome" hidden><h1 id="adminTitle"></h1><p id="adminEmail"></p><button id="ownerReports" type="button">Reports & activity</button><div id="adminSites"></div><div id="ownerConsole" hidden></div></section><dialog id="dailyDialog" aria-labelledby="dailyTitle"><div class="daily-head"><div><h2 id="dailyTitle">Duty entry</h2><small id="dailyLocation"></small></div><button id="dailyClose" type="button">Close</button></div>
 <div class="daily-date-nav"><button id="dailyPrev" type="button" aria-label="Previous day">‹</button><input id="dailyDate" type="date" aria-label="Duty date"><button id="dailyNext" type="button" aria-label="Next day">›</button><button id="dailyToday" type="button">Today</button></div>
@@ -814,4 +833,4 @@ const state=new MutationObserver(()=>{refreshDate();update()});state.observe(dir
 mobile.addEventListener('change',()=>{if(!mobile.matches)directory.classList.remove('portal-swipe');update()});reduced.addEventListener('change',update);document.addEventListener('visibilitychange',update);
 if('ResizeObserver' in window)new ResizeObserver(update).observe(list);
 update()})();
-</script><dialog id="idleWarning" aria-labelledby="idleWarningTitle"><h2 id="idleWarningTitle">Are you still working?</h2><p>Your admin session will sign out in <strong id="idleCountdown">60 seconds</strong> for security.</p><p id="idleDraftNotice" hidden>Unsaved daily entries will not be committed. Continue working and save them before leaving.</p><button type="button" id="idleStay">Stay signed in</button></dialog><script type="module" src="./app.js?v=20261212-83"></script><nav id="adminMobileNav" aria-label="Admin navigation" hidden><button id="adminNavHome">Home</button><button id="adminNavDuty">Duty</button><button id="adminNavGuards">Guards</button><button id="adminNavReports">Reports</button><button id="adminNavMore">More</button></nav><dialog id="adminDashboard" aria-labelledby="adminDashboardTitle"><div class="admin-v2-head"><div><h2 id="adminDashboardTitle">Admin workspace</h2><p id="adminTodayDate"></p></div><button type="button" id="adminDashboardClose">Monthly register</button></div><h3>Today’s attendance</h3><div id="adminToday"></div><p id="adminShiftSummary"></p><p id="adminShortage"></p><button type="button" id="homeDuty">Mark today’s attendance →</button><div class="daily-tools"><button id="homeGuards">Manage guards</button><button id="homeReports">Reports</button></div></dialog><div id="experienceFeedback" role="status" aria-live="polite" hidden></div></body></html>
+</script><dialog id="idleWarning" aria-labelledby="idleWarningTitle"><h2 id="idleWarningTitle">Are you still working?</h2><p>Your admin session will sign out in <strong id="idleCountdown">60 seconds</strong> for security.</p><p id="idleDraftNotice" hidden>Unsaved daily entries will not be committed. Continue working and save them before leaving.</p><button type="button" id="idleStay">Stay signed in</button></dialog><script type="module" src="./app.js?v=20261212-84"></script><nav id="adminMobileNav" aria-label="Admin navigation" hidden><button id="adminNavHome">Home</button><button id="adminNavDuty">Duty</button><button id="adminNavGuards">Guards</button><button id="adminNavReports">Reports</button><button id="adminNavMore">More</button></nav><dialog id="adminDashboard" aria-labelledby="adminDashboardTitle"><div class="admin-v2-head"><div><h2 id="adminDashboardTitle">Admin workspace</h2><p id="adminTodayDate"></p></div><button type="button" id="adminDashboardClose">Monthly register</button></div><h3>Today’s attendance</h3><div id="adminToday"></div><p id="adminShiftSummary"></p><p id="adminShortage"></p><button type="button" id="homeDuty">Mark today’s attendance →</button><div class="daily-tools"><button id="homeGuards">Manage guards</button><button id="homeReports">Reports</button></div></dialog><div id="experienceFeedback" role="status" aria-live="polite" hidden></div></body></html>

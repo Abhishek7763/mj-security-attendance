@@ -196,6 +196,9 @@ try:
         p("#cellClose").click()
         expect(p("#grid tbody td.read-cross")).to_have_count(6)
         expect(p("#grid thead th.read-cross")).to_have_count(3)
+        assert p("#grid tbody td.slot.read-cross:not(.selected-cell)").first.evaluate("e=>getComputedStyle(e).boxShadow")=="none"
+        assert p("#grid tbody td.slot.read-cross:not(.selected-cell)").first.evaluate("e=>getComputedStyle(e).outlineStyle")=="none"
+        assert p("#grid tbody td.slot.selected-cell").evaluate("e=>getComputedStyle(e).outlineWidth")=="1px"
         # A no-op render must not rewrite selected-date cells or lose their highlight.
         mutations=page.evaluate("""async()=>{const cells=[...document.querySelectorAll('#grid tbody td.slot')],changes=[];const observer=new MutationObserver(m=>changes.push(...m.map(x=>[x.target.dataset.day,x.oldValue,x.target.className])));for(const cell of cells)observer.observe(cell,{attributes:true,attributeOldValue:true,attributeFilter:['class']});document.querySelector('#search').dispatchEvent(new Event('input'));await Promise.resolve();observer.disconnect();return changes}""")
         assert not mutations,mutations
@@ -234,6 +237,7 @@ try:
         p("#remember").click()
         p("#closeReport").click()
         expect(p("#grid tbody tr.selected-row")).to_have_count(1)
+        expect(p("#grid tbody tr.my-guard-row")).to_have_count(1)
         assert p("#grid tbody tr.selected-row td.name").evaluate("e=>getComputedStyle(e).borderBottomColor")=="rgb(103, 149, 210)"
         page.evaluate("fixture.profileFail=true")
         p("#viewerPersonalButton").click()
