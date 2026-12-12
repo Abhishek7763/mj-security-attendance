@@ -252,3 +252,7 @@ Active/Archive lists for admins and company data; admin archive atomically disab
 
 ## Build 91 — guard duty requests
 Public register and profile now offer PIN-protected date and monthly structured requests. Only public published live locations; private token links excluded for now. Admin issues an eight-digit PIN from guard profile. Request inbox shows recorded state at submission and requested state, supports approve/edit/reject through atomic server review using existing attendance compare-and-swap. No new polling; history loads on demand. Production database migrations applied; staging and full end-to-end testing remain unverified.
+
+
+## Build 92 — public monthly draft
+No PIN in UI; public submissions explicitly unverified. Calendar draft supports all eligible dates, preview, and one batch submit. Server validates public site, employment, date, lock, duplicate, snapshot and bounded request counts. Admin can select, edit, approve or reject grouped dates atomically. No public request history in this build to avoid disclosing review metadata to unauthenticated users. Old PIN endpoints retained temporarily for older cached builds. No polling or new dependencies. Production migration applied; full browser and staging testing pending.

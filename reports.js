@@ -1,7 +1,7 @@
-import {markLabel,stateLabel,markSelect} from './duty-requests.mjs?v=91';
+import {markLabel,stateLabel,markSelect} from './duty-requests.mjs?v=92';
 import {feedback,clearFeedback} from './feedback.mjs?v=88';
 import {shiftCoverage} from './manpower.mjs';
-export async function reports(db,root,scope,month,inboxOnly=false){
+export async function reports(db,root,scope,month,inboxOnly=false,onAttendanceChanged=()=>{}){
 const el=(t,s='')=>{const x=document.createElement(t);x.textContent=s;return x};const check=r=>{if(r.error)throw r.error;return r.data};const page=async f=>{let all=[];for(let i=0;;i+=500){const a=check(await f().range(i,i+499));all.push(...a);if(a.length<500)return all}};
 const msg=el('p'), controls=el('div'), output=el('div');root.replaceChildren(controls,msg,output);
 const m=el('input');m.type='month';m.value=month;const sel=el('select');const sites=await page(()=>db.from('locations').select('id,name,day_target,night_target,company_id,companies(name)').order('id'));const allowed=sites.filter(s=>!scope||s.id===scope);const opt=(v,n)=>{const o=el('option',n);o.value=v;sel.append(o)};opt('all','All accessible locations');for(const s of allowed)opt(s.id,(s.companies?.name||'Company')+' / '+s.name);for(const s of allowed.filter((s,i,a)=>a.findIndex(x=>x.company_id===s.company_id)===i))opt('c:'+s.company_id,'Company: '+(s.companies?.name||'Company'));if(scope)sel.value=scope;
@@ -10,7 +10,25 @@ function table(title,rows){output.append(el('h3',title));const t=el('table');for
 function correctionActions(requests) {
   output.append(el('h3','Duty requests · '+requests.filter(x=>x.status==='pending').length+' pending'));
   if (!requests.some(x => x.status === 'pending')) output.append(el('p','No pending corrections for this selection.'));
-  for (const x of requests.filter(x => x.status === 'pending')) {
+  const pendingRows=requests.filter(x=>x.status==='pending'),groups=new Map();
+  for(const x of pendingRows){if(x.request_batch&&x.requested_mark){if(!groups.has(x.request_batch))groups.set(x.request_batch,[]);groups.get(x.request_batch).push(x)}}
+  for(const [batch,rows] of groups){
+    rows.sort((a,b)=>a.duty_date.localeCompare(b.duty_date));const card=el('section');card.className='mj-request-review';
+    card.append(el('h4',rows[0].name+' · '+rows.length+' date(s)'),el('p','Public request · Unverified sender'));
+    const list=el('div');list.className='mj-request-batch-list';const selected=[];
+    for(const x of rows){const row=el('div');row.className='mj-request-batch-row';const box=el('input');box.type='checkbox';box.checked=true;box.setAttribute('aria-label','Review '+x.duty_date);const info=el('div');info.append(el('strong',x.duty_date),el('small','Recorded: '+stateLabel(x.expected_state)),el('small','Requested: '+markLabel(x.requested_mark)));const mark=markSelect(x.requested_mark);mark.setAttribute('aria-label','Approve as '+x.duty_date);row.append(box,info,mark);list.append(row);selected.push({x,box,mark})}
+    const actions=el('div');actions.className='mj-request-actions';const approve=el('button','Approve selected'),reject=el('button','Reject selected'),note=el('p');note.className='mj-request-status';approve.className='mj-request-primary';let working=false;
+    const sync=()=>{const n=selected.filter(y=>y.box.checked).length;approve.disabled=reject.disabled=working||!n;approve.textContent='Approve '+n;reject.textContent='Reject '+n};for(const y of selected)y.box.onchange=sync;
+    async function review(yes){
+      if(working)return;const changes=selected.filter(y=>y.box.checked).map(y=>({id:y.x.id,mark:yes?y.mark.value:null}));if(!changes.length||!confirm((yes?'Approve and save ':'Reject ')+changes.length+' date(s)?'))return;
+      working=true;sync();for(const y of selected)y.box.disabled=y.mark.disabled=true;const pending=feedback('Reviewing requests…','pending');let saved=false;
+      try{const n=check(await db.rpc('mj_review_duty_batch',{p_batch:batch,p_approve:yes,p_changes:changes}));if(n!==changes.length)throw Error('Review not confirmed');saved=true;feedback(yes?'Attendance saved · '+n+' approved':n+' rejected');if(yes)await onAttendanceChanged();await load()}
+      catch(e){note.textContent=saved?'Review saved, but refresh failed.':e.message||'Review failed';note.dataset.kind=saved?'warning':'error';feedback(note.textContent,saved?'warning':'error');if(!saved){working=false;for(const y of selected)y.box.disabled=y.mark.disabled=false;sync()}}
+      finally{clearFeedback(pending)}
+    }
+    approve.onclick=()=>review(true);reject.onclick=()=>review(false);actions.append(approve,reject);card.append(list,actions,note);output.append(card);sync();
+  }
+  for (const x of pendingRows.filter(x=>!x.request_batch||!x.requested_mark)) {
     if(x.requested_mark){
       const row=el('section');row.className='mj-request-review';const title=el('h4',x.name+' · '+x.duty_date),comparison=el('div');comparison.className='mj-request-compare';
       const before=el('div'),after=el('div');before.append(el('small','Recorded when requested'),el('strong',stateLabel(x.expected_state)));after.append(el('small','Requested'),el('strong',markLabel(x.requested_mark)));comparison.append(before,after);
@@ -18,7 +36,7 @@ function correctionActions(requests) {
       const actions=el('div');actions.className='mj-request-actions';const approve=el('button','Approve & save'),reject=el('button','Reject');approve.className='mj-request-primary';const note=el('p');note.className='mj-request-status';
       let working=false;async function review(approved){
         if(working)return;if(!confirm(approved?'Approve this duty correction and update attendance?':'Reject this request?'))return;working=true;approve.disabled=reject.disabled=selection.disabled=true;const pending=feedback('Reviewing request…','pending');let saved=false;
-        try{check(await db.rpc('mj_review_duty_request',{p_request:x.id,p_approve:approved,p_mark:approved?selection.value:null}));saved=true;note.textContent=approved?'Approved · Attendance saved':'Request rejected';note.dataset.kind='success';feedback(note.textContent);await load()}
+        try{check(await db.rpc('mj_review_duty_request',{p_request:x.id,p_approve:approved,p_mark:approved?selection.value:null}));saved=true;note.textContent=approved?'Approved · Attendance saved':'Request rejected';note.dataset.kind='success';feedback(note.textContent);if(approved)await onAttendanceChanged();await load()}
         catch(e){note.textContent=saved?'Saved, but inbox refresh failed.':e.message||'Review failed';note.dataset.kind=saved?'warning':'error';feedback(note.textContent,saved?'warning':'error');if(!saved){approve.disabled=reject.disabled=selection.disabled=false;working=false}}
         finally{clearFeedback(pending)}
       }
