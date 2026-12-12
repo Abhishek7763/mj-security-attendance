@@ -607,73 +607,81 @@ $('personalPrint').onclick = () => {
   window.print();
 };
 
+// UPDATE LIFECYCLE: the loaded entry URL identifies the running build.
+// Never acknowledge an update until that build (or a newer one) actually runs.
 const installedVersion = new URL(import.meta.url).searchParams.get('v');
 const updateAttemptKey='mj-update-attempt:'+new URL('./index.html',import.meta.url).pathname;
-const updateRetryDelay=10*60*1000;
-let lastVersionCheck = 0, updateTarget = '',versionCheckGeneration=0,versionController=null,updateNavigating=false;
-let volatileAttempt=null;
+let lastVersionCheck=0,updateTarget='',versionCheckGeneration=0,versionController=null,updateNavigating=false,volatileAttempt=null;
 function readUpdateAttempt(){try{return JSON.parse(sessionStorage.getItem(updateAttemptKey)||'null')||volatileAttempt}catch{return volatileAttempt}}
-function rememberUpdateAttempt(version){volatileAttempt={version,at:Date.now()};try{sessionStorage.setItem(updateAttemptKey,JSON.stringify(volatileAttempt))}catch{}}
+function rememberUpdateAttempt(version,phase){volatileAttempt={version,phase};try{sessionStorage.setItem(updateAttemptKey,JSON.stringify(volatileAttempt))}catch{}}
 function clearUpdateAttempt(){volatileAttempt=null;try{sessionStorage.removeItem(updateAttemptKey)}catch{}}
-function recentlyAttempted(version,attempt,now){return attempt?.version===version&&Number.isFinite(attempt.at)&&now>=attempt.at&&now-attempt.at<updateRetryDelay}
-function updateDestination(page,moduleUrl,version,nonce){
+function updateDestination(page,moduleUrl,version,nonce,phase='reload'){
  const url=new URL('./index.html',moduleUrl),current=new URL(page);
  url.search=current.search;url.hash=current.hash;
- url.searchParams.delete('_check');url.searchParams.set('_update',version);url.searchParams.set('_fresh',String(nonce));return url;
+ url.searchParams.delete('_check');url.searchParams.set('_update',version);url.searchParams.set('_fresh',String(nonce));url.searchParams.set('_update_phase',phase);return url;
 }
-{const url=new URL(location.href),attempt=readUpdateAttempt(),requested=url.searchParams.get('_update');
- if(requested&&!isNewerBuild(requested,installedVersion)){url.searchParams.delete('_update');url.searchParams.delete('_fresh');historyReplace(url)}
- if(attempt?.version&&!isNewerBuild(attempt.version,installedVersion))clearUpdateAttempt();
+function updateDecision(target,installed,atLoad,requested,requestedPhase,canReload){
+ if(!isNewerBuild(target,installed))return 'current';
+ const phase=atLoad?.version===target?atLoad.phase:null;
+ if(requested===target){
+  if(requestedPhase==='retry'||phase==='retry')return 'retry-message';
+  return canReload?'retry':'retry-message';
+ }
+ if(phase==='notice')return canReload?'reload':'notice';
+ if(phase==='reload')return canReload?'retry':'retry-message';
+ if(phase==='retry')return 'retry-message';
+ return 'notice';
+}
+const initialUpdateAttempt=readUpdateAttempt();
+{const url=new URL(location.href),requested=url.searchParams.get('_update');
+ if(requested&&!isNewerBuild(requested,installedVersion)){
+  for(const key of ['_update','_fresh','_update_phase','_check'])url.searchParams.delete(key);
+  historyReplace(url);
+ }
+ if(initialUpdateAttempt?.version&&!isNewerBuild(initialUpdateAttempt.version,installedVersion))clearUpdateAttempt();
 }
 function historyReplace(url){try{window.history.replaceState(window.history.state,'',url.href)}catch{}}
-async function checkVersion() {
-  if (!navigator.onLine || document.hidden || Date.now() - lastVersionCheck < 60000) return;
-  lastVersionCheck = Date.now();const generation=++versionCheckGeneration;versionController?.abort();const controller=new AbortController();versionController=controller;
-  try {
-    // Compare against the actual deployed HTML, not an independently published JSON file.
-    const url = new URL('./index.html', import.meta.url);
-    url.searchParams.set('_check', String(Date.now()));
-    const response = await fetch(url,{cache:'no-store',signal:controller.signal});
-    if (!response.ok) return;
-    const markup=await response.text();if(generation!==versionCheckGeneration)return;const doc = new DOMParser().parseFromString(markup,'text/html');
-    const module = Array.from(doc.querySelectorAll('script[type="module"][src]')).find(x=>new URL(x.getAttribute('src'),url).pathname.endsWith('/app.js'));
-    if (!module) return;
-    const version = new URL(module.getAttribute('src'),url).searchParams.get('v');
-    if (!version) return;
-    updateTarget = isNewerBuild(version,installedVersion) ? version : '';
-    const attempt=readUpdateAttempt();
-    if(!updateTarget){if(attempt?.version&&!isNewerBuild(attempt.version,installedVersion))clearUpdateAttempt();$('updateNotice').hidden=true;return}
-    // Avoid duplicate prompts after an attempted reload while caches converge.
-    const retrying=new URL(location.href).searchParams.get('_update')===updateTarget;
-    if(retrying&&!attempt)rememberUpdateAttempt(updateTarget);
-    $('updateNotice').hidden=recentlyAttempted(updateTarget,readUpdateAttempt(),Date.now())||updateNavigating;
-    if(!$('updateNotice').hidden)$('updateMessage').textContent='A new version is available.';
-  } catch { /* Keep working when the version check is offline. */ }finally{if(versionController===controller)versionController=null}
-}
 function editingInProgress() {
-  return busy || picks.size > 0 || !!document.querySelector('dialog[open]') ||
-    !$('login').hidden || (!$('adminHome').hidden && !!$('ownerConsole').querySelector(':focus, form[data-edited]'));
+ return busy||picks.size>0||!!document.querySelector('dialog[open]')||
+  !$('login').hidden||(!$('adminHome').hidden&&!!$('ownerConsole').querySelector(':focus, form[data-edited]'));
 }
-$('ownerConsole').addEventListener('input',event => {
-  const form = event.target.closest('form');
-  if (form) form.dataset.edited = 'true';
-});
-$('applyUpdate').onclick = () => {
-  if (editingInProgress()) {
-    $('updateMessage').textContent = 'Finish your current edit or close the open form to update.';
-    return;
-  }
-  if (!updateTarget) { $('updateNotice').hidden = true; return; }
-  if(updateNavigating)return;
-  if(!navigator.onLine){$('updateMessage').textContent='Reconnect to update the app.';return}
-  updateNavigating=true;
-  rememberUpdateAttempt(updateTarget);
-  // Reload the same HTML endpoint used for version checking with a fresh cache key.
-  const url=updateDestination(location.href,import.meta.url,updateTarget,Date.now());
-  $('applyUpdate').disabled=true;$('updateMessage').textContent='Updating app…';
-  try{location.replace(url.href)}catch{updateNavigating=false;clearUpdateAttempt();$('applyUpdate').disabled=false;$('updateMessage').textContent='Unable to update. Please retry.'}
+function navigateUpdate(phase){
+ if(updateNavigating||!updateTarget||!navigator.onLine||editingInProgress())return;
+ updateNavigating=true;rememberUpdateAttempt(updateTarget,phase);
+ const url=updateDestination(location.href,import.meta.url,updateTarget,Date.now(),phase);
+ $('applyUpdate').disabled=true;$('updateMessage').textContent='Updating app…';
+ try{location.replace(url.href)}catch{updateNavigating=false;$('applyUpdate').disabled=false;$('updateMessage').textContent='Update could not load. Retry.'}
+}
+async function checkVersion(){
+ if(!navigator.onLine||document.hidden||updateNavigating||Date.now()-lastVersionCheck<60000)return;
+ lastVersionCheck=Date.now();const generation=++versionCheckGeneration;versionController?.abort();const controller=new AbortController();versionController=controller;
+ try{
+  const url=new URL('./index.html',import.meta.url);url.searchParams.set('_check',String(Date.now()));
+  const response=await fetch(url,{cache:'no-store',signal:controller.signal});if(!response.ok)return;
+  const markup=await response.text();if(generation!==versionCheckGeneration)return;
+  const doc=new DOMParser().parseFromString(markup,'text/html');
+  const expectedPath=new URL('./app.js',import.meta.url).pathname;
+  const module=Array.from(doc.querySelectorAll('script[type="module"][src]')).find(x=>{try{const u=new URL(x.getAttribute('src'),url);return u.origin===url.origin&&u.pathname===expectedPath}catch{return false}});
+  if(!module)return;const version=new URL(module.getAttribute('src'),url).searchParams.get('v');if(!/^\d{8}-\d+$/.test(version||''))return;
+  updateTarget=isNewerBuild(version,installedVersion)?version:'';
+  if(!updateTarget){$('updateNotice').hidden=true;$('applyUpdate').disabled=false;const attempt=readUpdateAttempt();if(attempt?.version&&!isNewerBuild(attempt.version,installedVersion))clearUpdateAttempt();return}
+  const current=new URL(location.href);
+  const decision=updateDecision(updateTarget,installedVersion,initialUpdateAttempt,current.searchParams.get('_update'),current.searchParams.get('_update_phase'),!editingInProgress());
+  if(decision==='reload'||decision==='retry'){navigateUpdate(decision);return}
+  $('updateNotice').hidden=false;$('applyUpdate').disabled=false;
+  if(decision==='retry-message'){$('updateMessage').textContent='Update could not load. Retry when connected.';$('applyUpdate').textContent='Retry update';}
+  else{$('updateMessage').textContent='A new version is available.';$('applyUpdate').textContent='Update app';const attempt=readUpdateAttempt();if(attempt?.version!==updateTarget)rememberUpdateAttempt(updateTarget,'notice');}
+ }catch{/* Keep working when the version check is offline. */}finally{if(versionController===controller)versionController=null}
+}
+$('ownerConsole').addEventListener('input',event=>{const form=event.target.closest('form');if(form)form.dataset.edited='true'});
+$('applyUpdate').onclick=()=>{
+ if(editingInProgress()){$('updateMessage').textContent='Finish your current edit or close the open form to update.';return}
+ if(!updateTarget){$('updateNotice').hidden=true;return}
+ if(!navigator.onLine){$('updateMessage').textContent='Reconnect to update the app.';return}
+ navigateUpdate('reload');
 };
 window.addEventListener('online',()=>{lastVersionCheck=0;checkVersion()});
+window.addEventListener('pageshow',event=>{if(event.persisted){updateNavigating=false;$('applyUpdate').disabled=false;lastVersionCheck=0;checkVersion()}});
 document.addEventListener('visibilitychange',checkVersion);
 setInterval(checkVersion,300000);
 checkVersion();
@@ -692,7 +700,7 @@ $('adminNavDuty').onclick=()=>$('dailyEntry').click();$('adminNavGuards').onclic
 $('adminDashboardClose').onclick=()=>$('adminDashboard').close();
 for(const [id,target] of [['homeDuty','dailyEntry'],['homeGuards','manageGuards'],['homeReports','siteReports']])$(id).onclick=()=>{$('adminDashboard').close();$(target).click()};
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 
 function placeViewerControls(active){const line=$('viewerSearchLine');if(!line)return;for(const id of ['search','more']){const node=$(id);if(!viewerControlHomes.has(id)){const anchor=document.createComment(id+' home');node.before(anchor);viewerControlHomes.set(id,anchor)}const anchor=viewerControlHomes.get(id);if(active&&node.parentNode!==line){if(id==='search')line.prepend(node);else line.append(node)}else if(!active&&node.parentNode===line)anchor.after(node)}}
 function renderViewerHome(){const panel=$('viewerHome');if(!panel)return;panel.hidden=!!role||demoMode||!matchMedia('(max-width:600px)').matches;document.body.classList.toggle('viewer-home-mode',!panel.hidden);placeViewerControls(!panel.hidden);if(panel.hidden){panel.dataset.zoomReady='';return;}if(!panel.dataset.zoomReady){panel.dataset.zoomReady='1';if(matchMedia('(max-width:600px)').matches){let z=75;try{z=Number(localStorage.getItem('mj-viewer-mobile-zoom'))||75}catch{}$('zoom').value=Math.max(40,Math.min(150,z));$('pct').textContent=$('zoom').value+'%'}}$('viewerZoomSlider').value=$('zoom').value;$('viewerZoomValue').textContent=$('zoom').value+'%';const m=$('month').value;const d=new Date(m+'-01T12:00:00');$('viewerMonthLabel').textContent=Number.isNaN(d.getTime())?'Attendance':d.toLocaleDateString('en-IN',{month:'long',year:'numeric'});const rememberedId=remembered(),g=guards.find(x=>x.id===rememberedId);changeText($('viewerPersonalButton'),g?'My attendance · '+g.name:'My attendance');$('viewerPersonalButton').setAttribute('aria-label',g?'My attendance · '+g.name:'My attendance');$('viewerPersonalButton').title=g&&m===localToday().slice(0,7)?'Today: '+personalDay(g,Number(localToday().slice(-2))).label:'Open your personal attendance';changeText($('viewerGuardCount'),guards.length?guards.length+' guards in register':'');}

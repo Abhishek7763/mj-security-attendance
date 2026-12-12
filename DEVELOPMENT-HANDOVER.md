@@ -230,3 +230,9 @@ See FINAL-STABLE-BUILD.md. Preserve approved Build 75 user experience. Full CI a
 
 ## Build 77 — Super Admin company-management safety fix
 Admin deletion intentionally retains company and attendance. Manage Data now explicitly offers Remove from website (archive), Edit company name, Restore company, and permanent delete only for archived unused companies after metadata download, typed confirmation, and verified Super Admin password. Transactional backend denies any guard, attendance, audit, lock, correction, viewer link or membership dependencies. No real data deletion during rollout. Approved Build 76 register/UI unchanged. Deploy migration and edge update before frontend.
+
+
+## Build 87 — permanent update lifecycle
+- Production shell requests bypass stale HTTP caches using scoped network-only service-worker handling and Vercel no-store headers. API/auth/staging remain untouched.
+- Each new build is acknowledged only when the running module has actually reached that version. A normal reload after a notice can self-correct once; a failed cache-busting reload gets one bounded retry, then an explicit retry state rather than a recurring timed notification. No forced reload during active edits. Keep HTML entry/preload and version.json aligned for each release (CI checks consistency).
+- Added update lifecycle unit and Chromium scenarios; existing viewport search test waits for the mobile input to move before typing. Previous Build 86 viewer test failed on that search assertion; full new CI and live mobile acceptance still required.

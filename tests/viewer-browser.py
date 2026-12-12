@@ -205,6 +205,7 @@ try:
         p("#weekView").select_option("0")
         expect(p("#singleDayTools")).to_be_hidden()
         page.set_viewport_size({"width":390,"height":850})
+        expect(p("#viewerSearchLine #search")).to_be_visible()
         p("#search").fill("Supervisor")
         expect(p("#grid tbody tr")).to_have_count(1)
         p("#search").fill("")
