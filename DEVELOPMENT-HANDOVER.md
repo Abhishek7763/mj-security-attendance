@@ -244,3 +244,7 @@ Shared lightweight accessible operation feedback for owner mutations, guard mana
 
 ## Build 89 — owner deletion clarity and latency
 Company delete prerequisites now visible and update as entered, backup initiation enables the button, metadata backup state survives in-session rerenders when company/location metadata is unchanged. Persistent local outcome and busy button feedback complement toasts. Owner independent reads are concurrent; confirmed writes report immediately while lists refresh. Existing backend deletion safeguards unchanged. Added synthetic Chromium failure and success deletion tests. No live deletion performed.
+
+
+## Build 90 — archive lifecycle
+Active/Archive lists for admins and company data; admin archive atomically disables login, revokes sessions and deactivates exclusive assigned locations. Shared locations remain active. Restore reactivates only locations hidden by this workflow whose company is active. Company permanent deletion retains empty-only backend checks, automatically starts metadata download and requires password plus confirmation. Admin permanent deletion is exposed only in Archive, preserves attendance and hides exclusive locations first. Production migration applied; staging and live end-to-end tests not verified. No actual admin or company archived or deleted during development.
