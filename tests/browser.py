@@ -382,12 +382,28 @@ def run_owner(page, url):
       const admin={id:'admin-A',display_name:'Training Admin',username:'training',active:true,location_memberships:[{location_id:'site-A',active:true,can_attendance:true,can_guards:true,can_corrections:true}]};
       const company={id:'company-A',name:'Training',active:true};window.ownerFixture={calls,company,deleteMode:'error',releaseDelete:null,deleted:false};
       window.confirm=()=>true;
-      const db={rpc:async(name,args)=>{if(name!=='mj_set_admin_archive')throw Error('Unexpected RPC');admin.active=!args.p_archive;site.active=!args.p_archive;site.archived_with_admin=args.p_archive;calls.push({action:name,archive:args.p_archive});return {data:{ok:true},error:null}},auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},from(table){return {select(){return this},update(v){this.changes=v;return this},eq(){return this},single(){Object.assign(company,this.changes);return Promise.resolve({data:company,error:null})},order(){return Promise.resolve({data:window.ownerFixture.deleted?[]:table==='companies'?[company]:[site],error:null})}}},functions:{invoke:async(_, {body})=>{calls.push({action:body.action,id:body.id,username:body.username});if(body.action==='delete_empty_company'){await new Promise(r=>window.ownerFixture.releaseDelete=r);if(window.ownerFixture.deleteMode==='error')return {data:{error:'Company contains records'},error:null};window.ownerFixture.deleted=true;return {data:{ok:true},error:null}}const data=body.action==='list'?{admins:[admin]}:body.action==='dashboard'?{sites:[{...site,company:'Training',plant:'Plant A',guards:3,day_present:2,night_present:1,overtime:1}],activity:[]}:body.action==='recovery_list'?{data:[{date:'2026-12-10',raw_bytes:1024}]}:{ok:true};return {data,error:null}}}};
+      const db={rpc:async(name,args)=>{if(name!=='mj_set_admin_archive')throw Error('Unexpected RPC');admin.active=!args.p_archive;site.active=!args.p_archive;site.archived_with_admin=args.p_archive;calls.push({action:name,archive:args.p_archive});return {data:{ok:true},error:null}},auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},from(table){return {select(){return this},update(v){this.changes=v;return this},eq(){return this},single(){Object.assign(company,this.changes);return Promise.resolve({data:company,error:null})},order(){return Promise.resolve({data:window.ownerFixture.deleted?[]:table==='companies'?[company]:[site],error:null})}}},functions:{invoke:async(_, {body})=>{calls.push({action:body.action,id:body.id,username:body.username});if(body.action==='delete_empty_company'){await new Promise(r=>window.ownerFixture.releaseDelete=r);if(window.ownerFixture.deleteMode==='error')return {data:{error:'Company contains records'},error:null};window.ownerFixture.deleted=true;return {data:{ok:true},error:null}}const data=body.action==='list'?{admins:[admin]}:body.action==='dashboard'?{sites:[{...site,company:'Training',plant:'Plant A',guards:3,day_present:2,night_present:1,overtime:1}],activity:[...Array.from({length:12},(_,i)=>({company:'Training',plant:'Plant A',actor:'Training Admin',operation:'UPDATE',changed_at:'2026-12-10T08:00:00Z'})),{company:'Other company',plant:'Plant B',actor:'Other admin',operation:'INSERT',changed_at:'2026-12-10T08:00:00Z'}]}:body.action==='recovery_list'?{data:[{date:'2026-12-10',raw_bytes:1024}]}:{ok:true};return {data,error:null}}}};
       const {mountOwner}=await import('/owner.js');
       await mountOwner(db,document.querySelector('#ownerTest'));
     }""")
     expect(page.get_by_text('Today’s overview')).to_be_visible()
     expect(page.get_by_text('Training · Plant A',exact=True)).to_be_visible()
+    history=page.locator('.owner-activity')
+    assert not history.evaluate("e=>e.open")
+    expect(history.locator('.owner-activity-row')).to_have_count(0)
+    history.locator('summary').click()
+    expect(history.locator('.owner-activity-row')).to_have_count(8)
+    history.get_by_role('button',name='Show more').click()
+    expect(history.locator('.owner-activity-row')).to_have_count(13)
+    history.get_by_label('Filter activity by company').select_option('Other company')
+    expect(history.locator('.owner-activity-row')).to_have_count(1)
+    history.locator('summary').click()
+    expect(history.locator('.owner-activity-row')).to_have_count(0)
+    page.get_by_role('button',name='View activity for Training · Plant A').click()
+    expect(history.locator('.owner-activity-count')).to_contain_text('Showing 8 of 12')
+    expect(history.locator('.owner-activity-row')).to_have_count(8)
+    history.locator('summary').click()
+    expect(history.locator('.owner-activity-row')).to_have_count(0)
     page.get_by_role('button',name='Admins',exact=True).click()
     page.get_by_text('Manage Admin',exact=True).click()
     page.get_by_text('Replace Admin',exact=True).click()

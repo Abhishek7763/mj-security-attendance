@@ -262,3 +262,7 @@ Public wrapper permission follow-up: anonymous role cannot look up private schem
 
 ## Build 93 — review permission and Super Admin inbox
 Production grant UPDATE(approved_mark) to authenticated corrects approval/rejection failure while retaining correction RLS and attendance permissions; anon cannot review or update attendance. Synthetic transactional test under actual anon/authenticated roles passed public submission, location-admin two-date approval with adjusted OT, denial of cross-location read/review, Super Admin rejection, and rollback. Three real pending rows remained unchanged. Owner dashboard count is loaded on entry/return and after reviews; central inbox defaults to all months, displays company/location, and uses a paginated RLS-scoped request read. No new timer. Synthetic Chromium inbox regression added; full CI and live browser verification pending.
+
+
+## Build 94 — compact Super Admin overview
+Recent company activity is collapsed by default and its rows are created only on expansion. Displays eight recent entries at a time, with Show more, company filtering and plant-specific shortcuts. Closing history removes rendered rows. Existing dashboard activity payload and full reports are preserved. No new network requests, timer, dependency or database migration. Compact overview header, KPI spacing and responsive navigation. Added synthetic Chromium regression for collapsed history, pagination, company filtering and plant shortcut. Build 93 full CI passed; Build 94 full CI/live mobile validation pending.
