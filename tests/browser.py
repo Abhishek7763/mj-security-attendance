@@ -380,9 +380,9 @@ def run_owner(page, url):
       const calls=[];
       const site={id:'site-A',name:'Plant A',company_id:'company-A',active:true,public_attendance:true,day_target:5,night_target:4};
       const admin={id:'admin-A',display_name:'Training Admin',username:'training',active:true,location_memberships:[{location_id:'site-A',active:true,can_attendance:true,can_guards:true,can_corrections:true}]};
-      const company={id:'company-A',name:'Training',active:true};window.ownerFixture={calls,company};
+      const company={id:'company-A',name:'Training',active:true};window.ownerFixture={calls,company,deleteMode:'error',releaseDelete:null,deleted:false};
       window.confirm=()=>true;
-      const db={auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},from(table){return {select(){return this},update(v){this.changes=v;return this},eq(){return this},single(){Object.assign(company,this.changes);return Promise.resolve({data:company,error:null})},order(){return Promise.resolve({data:table==='companies'?[company]:[site],error:null})}}},functions:{invoke:async(_, {body})=>{calls.push({action:body.action,id:body.id,username:body.username});const data=body.action==='list'?{admins:[admin]}:body.action==='dashboard'?{sites:[{...site,company:'Training',plant:'Plant A',guards:3,day_present:2,night_present:1,overtime:1}],activity:[]}:body.action==='recovery_list'?{data:[{date:'2026-12-10',raw_bytes:1024}]}:{ok:true};return {data,error:null}}}};
+      const db={auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},from(table){return {select(){return this},update(v){this.changes=v;return this},eq(){return this},single(){Object.assign(company,this.changes);return Promise.resolve({data:company,error:null})},order(){return Promise.resolve({data:window.ownerFixture.deleted?[]:table==='companies'?[company]:[site],error:null})}}},functions:{invoke:async(_, {body})=>{calls.push({action:body.action,id:body.id,username:body.username});if(body.action==='delete_empty_company'){await new Promise(r=>window.ownerFixture.releaseDelete=r);if(window.ownerFixture.deleteMode==='error')return {data:{error:'Company contains records'},error:null};window.ownerFixture.deleted=true;return {data:{ok:true},error:null}}const data=body.action==='list'?{admins:[admin]}:body.action==='dashboard'?{sites:[{...site,company:'Training',plant:'Plant A',guards:3,day_present:2,night_present:1,overtime:1}],activity:[]}:body.action==='recovery_list'?{data:[{date:'2026-12-10',raw_bytes:1024}]}:{ok:true};return {data,error:null}}}};
       const {mountOwner}=await import('/owner.js');
       await mountOwner(db,document.querySelector('#ownerTest'));
     }""")
@@ -412,6 +412,31 @@ def run_owner(page, url):
     company.get_by_role('button',name='Restore company').click()
     expect(company.get_by_role('button',name='Remove from website (archive)')).to_be_visible()
     expect(page.get_by_text('2026-12-10',exact=True)).to_be_visible()
+    company.get_by_role('button',name='Remove from website (archive)').click()
+    expect(company.get_by_text('Archived · hidden from website',exact=False)).to_be_visible()
+    company.get_by_text('Permanently delete unused company',exact=True).click()
+    expect(company.locator('.owner-delete-requirements')).to_contain_text('Download company details')
+    expect(company.get_by_role('button',name='Delete empty company')).to_be_disabled()
+    with page.expect_download():
+        company.get_by_role('button',name='Download company details (JSON)').click()
+    expect(company.get_by_role('button',name='Delete empty company')).to_be_enabled()
+    company.get_by_label('Super Admin password').fill('fixture-password')
+    company.get_by_label('Type DELETE COMPANY').fill('DELETE COMPANY')
+    expect(company.locator('.owner-delete-requirements')).to_contain_text('Ready to delete')
+    company.get_by_role('button',name='Delete empty company').click()
+    expect(company.get_by_role('button',name='Working…')).to_be_disabled()
+    page.wait_for_function("!!ownerFixture.releaseDelete")
+    page.evaluate("ownerFixture.releaseDelete()")
+    expect(company.locator('.owner-action-result')).to_contain_text('Company contains records')
+    expect(company.get_by_role('button',name='Delete empty company')).to_be_enabled()
+    page.evaluate("ownerFixture.deleteMode='success';ownerFixture.releaseDelete=null")
+    company.get_by_label('Super Admin password').fill('fixture-password')
+    company.get_by_label('Type DELETE COMPANY').fill('DELETE COMPANY')
+    company.get_by_role('button',name='Delete empty company').click()
+    page.wait_for_function("!!ownerFixture.releaseDelete")
+    page.evaluate("ownerFixture.releaseDelete()")
+    expect(company).to_have_count(0)
+    expect(page.locator('#mj-operation-feedback')).to_contain_text('Deleted successfully')
     print('Synthetic Super Admin dashboard, password generation, replacement and recovery list passed')
 
 def main():

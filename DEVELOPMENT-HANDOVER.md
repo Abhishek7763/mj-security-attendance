@@ -240,3 +240,7 @@ Admin deletion intentionally retains company and attendance. Manage Data now exp
 
 ## Build 88 — operation feedback
 Shared lightweight accessible operation feedback for owner mutations, guard management, attendance writes, corrections, salary deductions, profile saves, sharing and report actions. Confirmed writes only show success; cancellation never reports a save, errors and refresh failures are distinct. No database changes or new dependencies. Build 87's synthetic update test had a premature URL assertion; now waits for URL and app readiness. Full CI and mobile verification required.
+
+
+## Build 89 — owner deletion clarity and latency
+Company delete prerequisites now visible and update as entered, backup initiation enables the button, metadata backup state survives in-session rerenders when company/location metadata is unchanged. Persistent local outcome and busy button feedback complement toasts. Owner independent reads are concurrent; confirmed writes report immediately while lists refresh. Existing backend deletion safeguards unchanged. Added synthetic Chromium failure and success deletion tests. No live deletion performed.

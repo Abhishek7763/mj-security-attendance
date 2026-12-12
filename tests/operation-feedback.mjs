@@ -4,7 +4,7 @@ const source=readFileSync(new URL('../owner.js',import.meta.url),'utf8');
 const start=source.indexOf('function run(fn,b)'),end=source.indexOf('function passwordTools',start);
 assert.ok(start>=0&&end>start);
 const messages=[],msg={textContent:'',dataset:{}},control={textContent:'Delete account',disabled:false,setAttribute(){},removeAttribute(){}};
-const make=new Function('msg','feedback','clearFeedback','refresh','report', 'let running=false,writeCount=0;'+source.slice(start,end)+';return {run,bump:()=>writeCount++}');
+const make=new Function('msg','feedback','clearFeedback','refresh','report', 'let running=false,writeCount=0;const localResult=()=>{};'+source.slice(start,end)+';return {run,bump:()=>writeCount++}');
 let refreshes=0,failRefresh=false;
 const feedback=(text,kind='success')=>{messages.push([text,kind]);return messages.length};
 const x=make(msg,feedback,()=>{},async()=>{refreshes++;if(failRefresh)throw Error('offline')},feedback);
