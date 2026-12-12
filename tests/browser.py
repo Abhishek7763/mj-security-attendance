@@ -436,6 +436,32 @@ def run_owner(page, url):
     expect(page.locator('#mj-operation-feedback')).to_contain_text('Deleted successfully')
     print('Synthetic Super Admin dashboard, password generation, replacement and recovery list passed')
 
+def run_owner_requests(page, url):
+    page.goto(url + "/version.json")
+    page.set_content('<main id="requestTest"></main>')
+    page.evaluate("""async () => {
+      const sites=[{id:'a',name:'Plant A',company_id:'c1',companies:{name:'Company A'}},{id:'b',name:'Plant B',company_id:'c2',companies:{name:'Company B'}}];
+      const expected_state={day_status:null,night_status:null,ot_shift:'night'};
+      const rows=[{id:'r1',request_batch:'batch1',location_id:'a',duty_date:'2026-11-15',requested_mark:'night',expected_state,status:'pending',guards:{name:'Training Guard A'}},{id:'r2',request_batch:'batch2',location_id:'b',duty_date:'2026-12-10',requested_mark:'day',expected_state,status:'pending',guards:{name:'Training Guard B'}}];
+      const calls=[],reviews=[];window.requestFixture={calls,reviews,rows};window.confirm=()=>true;
+      const db={from(table){let result=table==='locations'?[...sites]:[...rows];const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},in(k,v){result=result.filter(x=>v.includes(x[k]));return q},gte(k,v){result=result.filter(x=>x[k]>=v);return q},lte(k,v){result=result.filter(x=>x[k]<=v);return q},order(){return q},range(){return Promise.resolve({data:result,error:null})}};return q},
+      rpc:async(name,args)=>{calls.push({name,args});for(const c of args.p_changes){const row=rows.find(x=>x.id===c.id);row.status=args.p_approve?'resolved':'rejected'}return {data:args.p_changes.length,error:null}}};
+      const {reports}=await import('/reports.js');await reports(db,document.querySelector('#requestTest'),null,'2026-12',true,async approved=>reviews.push(approved));
+    }""")
+    expect(page.get_by_label('All months')).to_be_checked()
+    expect(page.get_by_text('Duty requests · 2 pending')).to_be_visible()
+    old=page.locator('.mj-request-review').filter(has_text='Training Guard A')
+    new=page.locator('.mj-request-review').filter(has_text='Training Guard B')
+    expect(old.get_by_text('Company A / Plant A',exact=False)).to_be_visible()
+    expect(new.get_by_text('Company B / Plant B',exact=False)).to_be_visible()
+    old.get_by_role('button',name='Approve 1').click()
+    expect(page.get_by_text('Duty requests · 1 pending')).to_be_visible()
+    new.get_by_role('button',name='Reject 1').click()
+    expect(page.get_by_text('No pending corrections for this selection.')).to_be_visible()
+    assert page.evaluate("JSON.stringify(requestFixture.reviews)")== '[true,false]'
+    assert page.evaluate("requestFixture.calls.length")==2
+    print('Super Admin all-month cross-location inbox and review callbacks passed')
+
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(ROOT)))
     Thread(target=httpd.serve_forever,daemon=True).start()
@@ -470,6 +496,9 @@ def main():
             owner_page=browser.new_page(service_workers='block')
             run_owner(owner_page,f'http://127.0.0.1:{httpd.server_port}')
             owner_page.close()
+            request_page=browser.new_page(service_workers='block')
+            run_owner_requests(request_page,f'http://127.0.0.1:{httpd.server_port}')
+            request_page.close()
             browser.close()
             print("Chromium regression passed at 320, 360, 390, 430 and 1280px with synthetic public and admin data.")
     finally:
