@@ -19,3 +19,9 @@ const scope={role:'',viewerToken:null,demoMode:false,loadedKey:'a|2026-12',site:
 assert.equal(canKeepPublicSnapshot(scope),true);
 for(const changes of [{role:'admin'},{viewerToken:'secret'},{demoMode:true},{site:'b'},{month:'2026-11'},{offline:false}])assert.equal(canKeepPublicSnapshot({...scope,...changes}),false);
 console.log('Viewer experience assertions passed');
+
+// Final stability checks are part of the existing viewer CI job.
+await import('../salary-profile.test.mjs');
+await import('../profile-salary-open.test.mjs');
+await import('./multiselect-highlight.mjs');
+await import('./final-polish.mjs');
