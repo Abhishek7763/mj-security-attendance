@@ -1,9 +1,10 @@
+import {feedback,clearFeedback} from './feedback.mjs?v=88';
 import {shiftCoverage} from './manpower.mjs';
 export async function reports(db,root,scope,month,inboxOnly=false){
 const el=(t,s='')=>{const x=document.createElement(t);x.textContent=s;return x};const check=r=>{if(r.error)throw r.error;return r.data};const page=async f=>{let all=[];for(let i=0;;i+=500){const a=check(await f().range(i,i+499));all.push(...a);if(a.length<500)return all}};
 const msg=el('p'), controls=el('div'), output=el('div');root.replaceChildren(controls,msg,output);
 const m=el('input');m.type='month';m.value=month;const sel=el('select');const sites=await page(()=>db.from('locations').select('id,name,day_target,night_target,company_id,companies(name)').order('id'));const allowed=sites.filter(s=>!scope||s.id===scope);const opt=(v,n)=>{const o=el('option',n);o.value=v;sel.append(o)};opt('all','All accessible locations');for(const s of allowed)opt(s.id,(s.companies?.name||'Company')+' / '+s.name);for(const s of allowed.filter((s,i,a)=>a.findIndex(x=>x.company_id===s.company_id)===i))opt('c:'+s.company_id,'Company: '+(s.companies?.name||'Company'));if(scope)sel.value=scope;
-let sheets={},busy=false;const btn=(n,fn)=>{const b=el('button',n);b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||'Report failed'}finally{busy=false;b.disabled=false}};controls.append(b);return b};controls.append(m,sel);m.onchange=sel.onchange=()=>{sheets={};output.replaceChildren();msg.textContent='Generate report for the new selection.'};
+let sheets={},busy=false;const btn=(n,fn)=>{const b=el('button',n);b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;b.textContent='Working…';const pending=feedback('Preparing report…','pending');try{await fn();feedback(n==='Print / Save PDF'?'Print dialog opened':n==='Download Excel'?'Excel download prepared':'Report ready')}catch(e){msg.textContent=e.message||'Report failed';feedback(msg.textContent,'error')}finally{busy=false;b.disabled=false;b.textContent=n;clearFeedback(pending)}};controls.append(b);return b};controls.append(m,sel);m.onchange=sel.onchange=()=>{sheets={};output.replaceChildren();msg.textContent='Generate report for the new selection.'};
 function table(title,rows){output.append(el('h3',title));const t=el('table');for(const [i,row] of rows.entries()){const tr=t.insertRow();for(const v of row){const td=el(i?'td':'th',String(v??''));tr.append(td)}}const wrap=el('div');wrap.className='report-table-scroll';wrap.append(t);output.append(wrap)}
 function correctionActions(requests) {
   output.append(el('h3','Correction inbox'));
@@ -14,13 +15,14 @@ function correctionActions(requests) {
       const button = el('button',status === 'resolved'?'Resolve':'Reject');
       button.onclick = async () => {
         for (const b of row.querySelectorAll('button')) b.disabled = true;
+        const pending=feedback('Updating correction…','pending');let saved=false;
         try {
           check(await db.from('correction_requests').update({status}).eq('id',x.id).eq('location_id',x.location_id).eq('status','pending').select('id').single());
-          await load();
+          saved=true;await load();feedback('Correction '+status);
         } catch {
-          msg.textContent = 'Update failed or this request has already been reviewed. Refresh the inbox.';
+          msg.textContent = saved?'Correction saved, but refresh failed.':'Update failed or this request has already been reviewed. Refresh the inbox.';feedback(msg.textContent,saved?'warning':'error');
           for (const b of row.querySelectorAll('button')) b.disabled = false;
-        }
+        }finally{clearFeedback(pending)}
       };
       row.append(button);
     }

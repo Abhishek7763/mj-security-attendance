@@ -1,3 +1,4 @@
+import {feedback,clearFeedback} from './feedback.mjs?v=88';
 // Compact, attendance-based estimate. No network requests on opening a guard profile.
 export const DEFAULT_RATES=Object.freeze({duty_rate:550,ot_rate:550,food_rate:100});
 const num=v=>Math.min(100000,Math.max(0,Number(v)||0));
@@ -67,9 +68,9 @@ export async function mountSalary(db,host,{guard,month,scope,admin,duty,ot,curre
   const read=itemEditor(panel,items,next=>{items=next;render()});
   const status=node('p','','mj-salary-note');
   if(admin){
-   const save=button('Save deductions',async()=>{if(!current())return;save.disabled=true;try{const next=read();check(await db.from('mj_salary_deductions').upsert({location_id:scope,guard_id:guard.id,salary_month:month+'-01',items:next},{onConflict:'location_id,guard_id,salary_month'}));if(current()){items=next;render();status.textContent='Saved.'}}catch{if(current())status.textContent='Not saved. Check connection or permission.'}finally{save.disabled=false}});panel.append(save)
+   const save=button('Save deductions',async()=>{if(!current())return;save.disabled=true;save.textContent='Saving…';const pending=feedback('Saving deductions…','pending');try{const next=read();check(await db.from('mj_salary_deductions').upsert({location_id:scope,guard_id:guard.id,salary_month:month+'-01',items:next},{onConflict:'location_id,guard_id,salary_month'}));if(current()){items=next;render();status.textContent='Saved.';feedback('Deductions saved')}}catch{if(current()){status.textContent='Not saved. Check connection or permission.';feedback(status.textContent,'error')}}finally{save.disabled=false;save.textContent='Save deductions';clearFeedback(pending)}});panel.append(save)
   }else{
-   panel.append(button('Save on this device',()=>{try{localStorage.setItem(key,JSON.stringify(read()));status.textContent='Saved on this browser.'}catch{status.textContent='Browser storage unavailable.'}}),button('Reset',()=>{items=[];try{localStorage.setItem(key,'[]')}catch{};panel.replaceChildren();render()}));
+   panel.append(button('Save on this device',()=>{try{localStorage.setItem(key,JSON.stringify(read()));status.textContent='Saved on this browser.';feedback('Personal deductions saved')}catch{status.textContent='Browser storage unavailable.';feedback(status.textContent,'error')}}),button('Reset',()=>{try{localStorage.setItem(key,'[]');items=[];panel.replaceChildren();render();feedback('Personal deductions reset')}catch{status.textContent='Browser storage unavailable.';feedback(status.textContent,'error')}}));
   }
   panel.append(status,button('Done',()=>panel.replaceChildren()));
   if(!items.length)panel.querySelector('.mj-salary-item-list + button')?.click();

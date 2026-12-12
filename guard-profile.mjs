@@ -1,3 +1,4 @@
+import {feedback,clearFeedback} from './feedback.mjs?v=88';
 // Build 55: one small, private profile per stable employee code. No register prefetch.
 export const PHOTO_MAX=40960, PHOTO_TARGET=30720, PHOTO_EDGE=256;
 export function normalizeMobile(value){
@@ -99,8 +100,8 @@ export async function editGuardProfile(db,g,isActive=()=>true){
   const value={employee_code:g.employee_code,mobile:m,email:mail,photo_webp:data,share_contact:contactConsent,share_photo:photoConsent,revision:crypto.randomUUID()};
   let q=db.from('guard_contact_profiles');q=old?q.update(Object.fromEntries(Object.entries(value).filter(([key])=>key!=='employee_code'))).eq('employee_code',g.employee_code).eq('revision',old.revision):q.insert(value);
   const result=err(await q.select('revision').single());if(!result)throw Error('Profile changed or access expired. Reopen and retry.');
-  saved=true;d.close();
- }catch(e){message.textContent=e.code==='PGRST116'||e.code==='23505'?'Profile changed or access expired. Reopen and try again.':e.message||'Profile not saved. Try again.'}finally{saving=false;setBusy()}};
+  saved=true;d.close();feedback('Profile updated');
+ }catch(e){message.textContent=e.code==='PGRST116'||e.code==='23505'?'Profile changed or access expired. Reopen and try again.':e.message||'Profile not saved. Try again.';feedback(message.textContent,'error')}finally{saving=false;setBusy()}};
  document.body.append(d);d.showModal();
  await new Promise(resolve=>d.addEventListener('close',()=>{++generation;image?.close?.();d.remove();resolve()},{once:true}));return saved;
 }

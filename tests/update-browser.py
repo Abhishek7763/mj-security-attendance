@@ -36,9 +36,11 @@ try:
         # A normal refresh of stale HTML self-corrects once, without another click.
         page.reload()
         expect(page.locator('script[type="module"][src="./app.js?v=20261212-88"]')).to_have_count(1)
+        expect(page.locator("#companyChoices .company-choice")).to_have_count(2)
         expect(page.locator("#updateNotice")).to_be_hidden()
-        assert "_update=" not in page.url
+        expect(page).not_to_have_url(re.compile(r"[?&]_update="))
         page.reload()
+        expect(page.locator("#companyChoices .company-choice")).to_have_count(2)
         expect(page.locator("#updateNotice")).to_be_hidden()
         # Future release: notice returns; clicking update really loads it.
         state["latest"]="20261212-89"
@@ -46,6 +48,7 @@ try:
         expect(page.locator("#updateNotice")).to_be_visible()
         page.locator("#applyUpdate").click()
         expect(page.locator('script[type="module"][src="./app.js?v=20261212-89"]')).to_have_count(1)
+        expect(page.locator("#companyChoices .company-choice")).to_have_count(2)
         expect(page.locator("#updateNotice")).to_be_hidden()
         # Simulated stale CDN: bounded retries, then explicit retry message, never loop.
         state["latest"]="20261212-90";state["fresh"]=False
@@ -58,6 +61,7 @@ try:
         state["fresh"]=True
         page.locator("#applyUpdate").click()
         expect(page.locator('script[type="module"][src="./app.js?v=20261212-90"]')).to_have_count(1)
+        expect(page.locator("#companyChoices .company-choice")).to_have_count(2)
         expect(page.locator("#updateNotice")).to_be_hidden()
         assert not errors,errors
         browser.close()

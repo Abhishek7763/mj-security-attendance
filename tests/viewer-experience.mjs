@@ -27,3 +27,5 @@ await import('./multiselect-highlight.mjs');
 await import('./final-polish.mjs');
 
 await import('./update-cache.mjs');
+
+await import('./operation-feedback.mjs');

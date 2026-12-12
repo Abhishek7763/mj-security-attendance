@@ -236,3 +236,7 @@ Admin deletion intentionally retains company and attendance. Manage Data now exp
 - Production shell requests bypass stale HTTP caches using scoped network-only service-worker handling and Vercel no-store headers. API/auth/staging remain untouched.
 - Each new build is acknowledged only when the running module has actually reached that version. A normal reload after a notice can self-correct once; a failed cache-busting reload gets one bounded retry, then an explicit retry state rather than a recurring timed notification. No forced reload during active edits. Keep HTML entry/preload and version.json aligned for each release (CI checks consistency).
 - Added update lifecycle unit and Chromium scenarios; existing viewport search test waits for the mobile input to move before typing. Previous Build 86 viewer test failed on that search assertion; full new CI and live mobile acceptance still required.
+
+
+## Build 88 — operation feedback
+Shared lightweight accessible operation feedback for owner mutations, guard management, attendance writes, corrections, salary deductions, profile saves, sharing and report actions. Confirmed writes only show success; cancellation never reports a save, errors and refresh failures are distinct. No database changes or new dependencies. Build 87's synthetic update test had a premature URL assertion; now waits for URL and app readiness. Full CI and mobile verification required.

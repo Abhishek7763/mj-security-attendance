@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../owner.js',import.meta.url),'utf8');
+const start=source.indexOf('function run(fn,b)'),end=source.indexOf('function passwordTools',start);
+assert.ok(start>=0&&end>start);
+const messages=[],msg={textContent:'',dataset:{}},control={textContent:'Delete account',disabled:false,setAttribute(){},removeAttribute(){}};
+const make=new Function('msg','feedback','clearFeedback','refresh','report', 'let running=false,writeCount=0;'+source.slice(start,end)+';return {run,bump:()=>writeCount++}');
+let refreshes=0,failRefresh=false;
+const feedback=(text,kind='success')=>{messages.push([text,kind]);return messages.length};
+const x=make(msg,feedback,()=>{},async()=>{refreshes++;if(failRefresh)throw Error('offline')},feedback);
+await x.run(async()=>{},control)();assert.equal(refreshes,0);assert.equal(msg.textContent,'No changes made');assert.equal(messages.at(-1)[1],'pending');
+let release;const op=x.run(async()=>{await new Promise(r=>release=r);x.bump()},control)();assert.equal(control.disabled,true);assert.equal(control.textContent,'Working…');await x.run(async()=>{throw Error('duplicate action')},control)();release();await op;assert.equal(control.disabled,false);assert.deepEqual(messages.at(-1),['Deleted successfully','success']);assert.equal(refreshes,1);
+await x.run(async()=>{throw Error('Company contains records')},control)();assert.equal(messages.at(-1)[1],'error');assert.equal(refreshes,1);
+failRefresh=true;await x.run(async()=>{x.bump()},control)();assert.equal(messages.at(-1)[1],'warning');assert.match(messages.at(-1)[0],/Changes saved, but list refresh failed/);
+console.log('Owner operation feedback: cancellation, pending, duplicate prevention, success, failure and refresh failure passed');
