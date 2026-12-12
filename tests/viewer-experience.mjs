@@ -31,3 +31,5 @@ await import('./update-cache.mjs');
 await import('./operation-feedback.mjs');
 
 await import('./duty-requests.mjs');
+
+await import('./final-cleanup.mjs');

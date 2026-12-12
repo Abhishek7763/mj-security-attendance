@@ -1,3 +1,0 @@
-# Admin Experience V2 — candidate
-
-Existing daily entry, autosave, date navigation, pending filter, row buttons, bulk replace, copy and optimistic concurrency RPC retained. Quick entry selects exact duty/OT direction, taps a guard or applies to selected/pending with confirmation. Copy defaults to pending only. Guard rank/ID, search, last draft undo, location/date context, accessible controls and a prominent duty CTA. Existing homepage, login, register, RLS, backend and authentication are unchanged. No persistent offline storage added; in-dialog failed drafts retained. Production candidate until exact CI passes. Tests use synthetic data, not real credentials. Physical-device and production deployment verification separate. No paid services.

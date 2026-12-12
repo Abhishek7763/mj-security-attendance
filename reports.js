@@ -1,4 +1,4 @@
-import {markLabel,stateLabel,markSelect} from './duty-requests.mjs?v=92';
+import {markLabel,stateLabel,markSelect} from './duty-requests.mjs?v=95';
 import {feedback,clearFeedback} from './feedback.mjs?v=88';
 import {shiftCoverage} from './manpower.mjs';
 export async function reports(db,root,scope,month,inboxOnly=false,onReviewed=()=>{}){

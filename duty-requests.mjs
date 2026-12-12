@@ -39,7 +39,7 @@ export function requestChanges(db,{guard,site,month,dates,current,single=false})
  const {dialog,body,close}=modal(single?'Request duty':'Edit monthly attendance',guard.name+' · '+new Date(month+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'}));
  dialog.classList.add('mj-request-editor');
  const info=el('p','Draft only · Admin approval required. Anyone can submit a correction request.','mj-request-note');
- const selection=new Map(),byDate=new Map(dates.map(d=>[d.date,d])),cells=new Map(),picked=new Set(),palette=el('div','','mj-request-palette'),calendar=el('div','','mj-request-calendar'),status=el('p','','mj-request-status'),summary=el('p','','mj-request-count'),review=el('div','','mj-request-draft'),actions=el('div','','mj-request-actions');
+ const selection=new Map(),byDate=new Map(dates.map(d=>[d.date,d])),cells=new Map(),palette=el('div','','mj-request-palette'),calendar=el('div','','mj-request-calendar'),status=el('p','','mj-request-status'),summary=el('p','','mj-request-count'),review=el('div','','mj-request-draft'),actions=el('div','','mj-request-actions');
  let working=false,activeMark='day',preview=false,sent=false;
  const paletteButtons=[];
  for(const [mark,label] of MARKS){const b=button(label,()=>{activeMark=mark;for(const [k,b] of paletteButtons)b.setAttribute('aria-pressed',String(k===mark));if(single){apply(dates[0].date,mark);sync()}},'mj-request-mark');b.setAttribute('aria-pressed',String(mark===activeMark));paletteButtons.push([mark,b]);palette.append(b)}

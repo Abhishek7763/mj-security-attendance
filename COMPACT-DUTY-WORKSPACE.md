@@ -1,3 +1,0 @@
-# Compact Duty Workspace — Build 71 candidate
-
-Four modes: List (per-guard dropdown), Buttons (D/N/OT/A/Clear), Quick (select duty then tap a guard), Bulk (select guards without changing attendance until confirmed apply). Same existing draft, date, save, and OT logic. Mobile full viewport, desktop wide dialog, compact toolbar, settings popover, fixed save/undo footer. Manual save remains default. Copy yesterday and explicit replacement preserved. Browser checks verify mode isolation and roster height. No production data, schema, permission or public UI changes. Promote after exact CI passes; real-device verification separate.
