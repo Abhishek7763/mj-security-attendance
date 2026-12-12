@@ -35,6 +35,7 @@ end $function$
 CREATE OR REPLACE FUNCTION public.mj_submit_public_duty_request(p_site uuid, p_guard uuid, p_month date, p_changes jsonb)
  RETURNS jsonb
  LANGUAGE sql
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$ select private.mj_submit_public_duty_request(p_site,p_guard,p_month,p_changes) $function$
 ;
@@ -56,5 +57,5 @@ begin
 end $function$
 ;
 revoke all on function private.mj_submit_public_duty_request(uuid,uuid,date,jsonb),public.mj_submit_public_duty_request(uuid,uuid,date,jsonb),public.mj_review_duty_batch(uuid,boolean,jsonb) from public,anon,authenticated;
-grant execute on function private.mj_submit_public_duty_request(uuid,uuid,date,jsonb),public.mj_submit_public_duty_request(uuid,uuid,date,jsonb) to anon,authenticated;
+grant execute on function public.mj_submit_public_duty_request(uuid,uuid,date,jsonb) to anon,authenticated;
 grant execute on function public.mj_review_duty_batch(uuid,boolean,jsonb) to authenticated;

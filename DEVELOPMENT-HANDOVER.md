@@ -256,3 +256,5 @@ Public register and profile now offer PIN-protected date and monthly structured 
 
 ## Build 92 — public monthly draft
 No PIN in UI; public submissions explicitly unverified. Calendar draft supports all eligible dates, preview, and one batch submit. Server validates public site, employment, date, lock, duplicate, snapshot and bounded request counts. Admin can select, edit, approve or reject grouped dates atomically. No public request history in this build to avoid disclosing review metadata to unauthenticated users. Old PIN endpoints retained temporarily for older cached builds. No polling or new dependencies. Production migration applied; full browser and staging testing pending.
+
+Public wrapper permission follow-up: anonymous role cannot look up private schema, so narrow public wrapper is security definer with empty search path; private implementation execution revoked for clients. Anonymous validation reached and rejected empty submission; anonymous approval and attendance UPDATE grants absent.
