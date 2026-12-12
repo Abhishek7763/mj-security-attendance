@@ -25,3 +25,5 @@ await import('../salary-profile.test.mjs');
 await import('../profile-salary-open.test.mjs');
 await import('./multiselect-highlight.mjs');
 await import('./final-polish.mjs');
+
+await import('./update-cache.mjs');

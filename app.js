@@ -608,8 +608,23 @@ $('personalPrint').onclick = () => {
 };
 
 const installedVersion = new URL(import.meta.url).searchParams.get('v');
-let lastVersionCheck = 0, updateTarget = '',versionCheckGeneration=0,versionController=null;
-{const url=new URL(location.href);if(url.searchParams.get('_update')===installedVersion){url.searchParams.delete('_update');historyReplace(url)}}
+const updateAttemptKey='mj-update-attempt:'+new URL('./index.html',import.meta.url).pathname;
+const updateRetryDelay=10*60*1000;
+let lastVersionCheck = 0, updateTarget = '',versionCheckGeneration=0,versionController=null,updateNavigating=false;
+let volatileAttempt=null;
+function readUpdateAttempt(){try{return JSON.parse(sessionStorage.getItem(updateAttemptKey)||'null')||volatileAttempt}catch{return volatileAttempt}}
+function rememberUpdateAttempt(version){volatileAttempt={version,at:Date.now()};try{sessionStorage.setItem(updateAttemptKey,JSON.stringify(volatileAttempt))}catch{}}
+function clearUpdateAttempt(){volatileAttempt=null;try{sessionStorage.removeItem(updateAttemptKey)}catch{}}
+function recentlyAttempted(version,attempt,now){return attempt?.version===version&&Number.isFinite(attempt.at)&&now>=attempt.at&&now-attempt.at<updateRetryDelay}
+function updateDestination(page,moduleUrl,version,nonce){
+ const url=new URL('./index.html',moduleUrl),current=new URL(page);
+ url.search=current.search;url.hash=current.hash;
+ url.searchParams.delete('_check');url.searchParams.set('_update',version);url.searchParams.set('_fresh',String(nonce));return url;
+}
+{const url=new URL(location.href),attempt=readUpdateAttempt(),requested=url.searchParams.get('_update');
+ if(requested&&!isNewerBuild(requested,installedVersion)){url.searchParams.delete('_update');url.searchParams.delete('_fresh');historyReplace(url)}
+ if(attempt?.version&&!isNewerBuild(attempt.version,installedVersion))clearUpdateAttempt();
+}
 function historyReplace(url){try{window.history.replaceState(window.history.state,'',url.href)}catch{}}
 async function checkVersion() {
   if (!navigator.onLine || document.hidden || Date.now() - lastVersionCheck < 60000) return;
@@ -626,8 +641,13 @@ async function checkVersion() {
     const version = new URL(module.getAttribute('src'),url).searchParams.get('v');
     if (!version) return;
     updateTarget = isNewerBuild(version,installedVersion) ? version : '';
-    $('updateNotice').hidden = !updateTarget;
-    $('updateMessage').textContent=new URL(location.href).searchParams.get('_update')===updateTarget&&updateTarget?'Update not loaded yet. Retry when connected.':'A new version is available.';
+    const attempt=readUpdateAttempt();
+    if(!updateTarget){if(attempt?.version&&!isNewerBuild(attempt.version,installedVersion))clearUpdateAttempt();$('updateNotice').hidden=true;return}
+    // Avoid duplicate prompts after an attempted reload while caches converge.
+    const retrying=new URL(location.href).searchParams.get('_update')===updateTarget;
+    if(retrying&&!attempt)rememberUpdateAttempt(updateTarget);
+    $('updateNotice').hidden=recentlyAttempted(updateTarget,readUpdateAttempt(),Date.now())||updateNavigating;
+    if(!$('updateNotice').hidden)$('updateMessage').textContent='A new version is available.';
   } catch { /* Keep working when the version check is offline. */ }finally{if(versionController===controller)versionController=null}
 }
 function editingInProgress() {
@@ -644,9 +664,14 @@ $('applyUpdate').onclick = () => {
     return;
   }
   if (!updateTarget) { $('updateNotice').hidden = true; return; }
-  const url = new URL(location.href);
-  url.searchParams.set('_update', updateTarget);
-  location.replace(url.href);
+  if(updateNavigating)return;
+  if(!navigator.onLine){$('updateMessage').textContent='Reconnect to update the app.';return}
+  updateNavigating=true;
+  rememberUpdateAttempt(updateTarget);
+  // Reload the same HTML endpoint used for version checking with a fresh cache key.
+  const url=updateDestination(location.href,import.meta.url,updateTarget,Date.now());
+  $('applyUpdate').disabled=true;$('updateMessage').textContent='Updating app…';
+  try{location.replace(url.href)}catch{updateNavigating=false;clearUpdateAttempt();$('applyUpdate').disabled=false;$('updateMessage').textContent='Unable to update. Please retry.'}
 };
 window.addEventListener('online',()=>{lastVersionCheck=0;checkVersion()});
 document.addEventListener('visibilitychange',checkVersion);
