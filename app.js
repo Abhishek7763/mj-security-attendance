@@ -244,7 +244,24 @@ const themeMedia=matchMedia('(prefers-color-scheme: dark)');
 function applyDisplay(){document.documentElement.dataset.theme=$('theme').value==='system'?(themeMedia.matches?'dark':'light'):$('theme').value;document.documentElement.dataset.density=$('density').value}
 $('theme').value=['light','dark','system'].includes(getPref('mj-theme'))?getPref('mj-theme'):'light';$('density').value=getPref('mj-density')==='comfortable'?'comfortable':'compact';
 $('theme').onchange=()=>{const saved=savePref('mj-theme',$('theme').value);applyDisplay();feedback(saved?'Theme saved':'Theme applied for this session',saved?'success':'warning')};$('density').onchange=()=>{const saved=savePref('mj-density',$('density').value);applyDisplay();feedback(saved?'Display preference saved':'Display preference applied for this session',saved?'success':'warning')};themeMedia.addEventListener('change',applyDisplay);applyDisplay();
-let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});$('install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null}else alert('Open your browser menu and choose Install app or Add to Home Screen, if available.')};
+let installPrompt=null;
+const portalInstall=$('portalInstall');
+const appIsInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(portalInstall&&appIsInstalled())portalInstall.hidden=true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
+async function promptAppInstall(){
+ if(installPrompt){
+  const promptEvent=installPrompt;installPrompt=null;
+  await promptEvent.prompt();
+  const choice=await promptEvent.userChoice;
+  if(choice?.outcome==='accepted'&&portalInstall)portalInstall.hidden=true;
+  return;
+ }
+ alert('Install karne ke liye browser ke ⋮ menu me “Install app” ya “Add to Home screen” chunein, agar option available ho.');
+}
+$('install').onclick=promptAppInstall;
+if(portalInstall)portalInstall.addEventListener('click',promptAppInstall);
+window.addEventListener('appinstalled',()=>{if(portalInstall)portalInstall.hidden=true});
 async function openSite(s){if(busy)return;++epoch;siteId=s.id;if(accountId)savePref('mj-location-'+accountId,s.id);siteTargets=s;siteLabel=(s.companies?.name||'Company')+' · '+s.name;guards=[];records.clear();picks.clear();undoStack=[];redoStack=[];selected=null;personal=null;loadedMonth='';lastSignature='';locked=false;demoMode=false;autoDemo=false;$('demoNotice').hidden=true;$('siteName').textContent=siteLabel;$('shareSite').hidden=!owner();$('revokeShare').hidden=!owner();$('siteBar').hidden=false;$('adminHome').hidden=true;$('app').hidden=false;$('search').value='';startSync(s.id);await load()}
 
 let dailyScope=null,dailyDraft=new Map();
